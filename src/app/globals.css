@@ -11224,6 +11224,16 @@ html.fvl-loading body {
   /* coming out: a touch of spring */
   transition: transform 0.65s cubic-bezier(0.34, 1.25, 0.5, 1);
 }
+/* once "Who is he ?" has revealed the intro text, the telemetry card stays tucked behind the
+   pass card (it would slide out over the "Hello…" text otherwise), even on hover */
+.is-revealed .hero-pass-move .hero-gh:hover > .ghc,
+.is-revealed .hero-pass-move .hero-gh:focus-within > .ghc {
+  transform: rotate(-4deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.is-revealed .hero-pass-move .hero-gh:hover::before {
+  content: none;
+}
 /* while it is out, bridge the gap between the corner and the card so the hover holds */
 .hero-pass-move .hero-gh:hover::before {
   content: "";
