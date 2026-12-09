@@ -49,6 +49,9 @@ export default function Navigation() {
     const [hireOpen, setHireOpen] = useState(false);
     const hireRef = useRef<HTMLDivElement>(null);
     const load = useLoadProgress();
+    // section we are gliding to from a nav click; while set, the scroll-spy leaves the highlight alone
+    const glideTo = useRef<string | null>(null);
+    const glideRaf = useRef(0);
 
     // Close the Hire Me menu on outside click or Escape
     useEffect(() => {
@@ -80,6 +83,7 @@ export default function Navigation() {
         };
 
         const observerCallback = (entries: IntersectionObserverEntry[]) => {
+            if (glideTo.current) return; // a nav click is gliding there; don't flicker through the sections in between
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
                     setActiveSection(entry.target.id);
@@ -112,9 +116,23 @@ export default function Navigation() {
 
         handleScroll();
         window.addEventListener("scroll", handleScroll, { passive: true });
+        // the viewer takes over (wheel, touch, keys): stop gliding right where they are
+        const stopGlide = () => {
+            if (!glideTo.current) return;
+            cancelAnimationFrame(glideRaf.current);
+            glideTo.current = null;
+            document.documentElement.style.scrollBehavior = "";
+        };
+        window.addEventListener("wheel", stopGlide, { passive: true });
+        window.addEventListener("touchstart", stopGlide, { passive: true });
+        window.addEventListener("keydown", stopGlide);
         return () => {
             observer.disconnect();
             window.removeEventListener("scroll", handleScroll);
+            window.removeEventListener("wheel", stopGlide);
+            window.removeEventListener("touchstart", stopGlide);
+            window.removeEventListener("keydown", stopGlide);
+            cancelAnimationFrame(glideRaf.current);
         };
     }, []);
 
@@ -149,8 +167,57 @@ export default function Navigation() {
         },
     ];
 
+    /* Nav clicks glide to the section with one eased motion (slow start, slow landing), its length
+       scaled to the distance, instead of the browser's quick jump. The landing spot is re-measured
+       every frame, so images loading above it can't make it stop short or overshoot. */
+    const glide = (id: string) => {
+        const el = id === "home" ? null : document.getElementById(id);
+        if (id !== "home" && !el) return false;
+        const html = document.documentElement;
+        const target = () => {
+            const max = html.scrollHeight - window.innerHeight;
+            if (!el) return 0;
+            const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+            return Math.max(0, Math.min(max, el.getBoundingClientRect().top + window.scrollY - margin));
+        };
+        cancelAnimationFrame(glideRaf.current);
+        setActiveSection(id);
+        const startY = window.scrollY;
+        const dist = Math.abs(target() - startY);
+        if (dist < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            html.style.scrollBehavior = "auto";
+            window.scrollTo(0, target());
+            html.style.scrollBehavior = "";
+            return true;
+        }
+        const dur = Math.min(1300, Math.max(600, 420 + dist * 0.2));
+        const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+        glideTo.current = id;
+        html.style.scrollBehavior = "auto"; // the page's CSS smooth scrolling would fight the per-frame steps
+        const t0 = performance.now();
+        const step = (now: number) => {
+            const p = Math.min(1, (now - t0) / dur);
+            window.scrollTo(0, startY + (target() - startY) * ease(p));
+            if (p < 1) {
+                glideRaf.current = requestAnimationFrame(step);
+            } else {
+                glideTo.current = null;
+                html.style.scrollBehavior = "";
+            }
+        };
+        glideRaf.current = requestAnimationFrame(step);
+        return true;
+    };
+
+    const goTo = (e: React.MouseEvent, id: string) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab etc.: leave it to the browser
+        if (!glide(id)) return; // section not on this page: normal link
+        e.preventDefault();
+        window.history.replaceState(null, "", id === "home" ? window.location.pathname : `#${id}`);
+    };
+
     const scrollToTop = () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        glide("home");
     };
 
     const navItems: { id: string; label: string; short?: string; icon: typeof Home; href?: string }[] = [
@@ -220,9 +287,9 @@ export default function Navigation() {
                                     className={`mnav-tile ${active ? "is-active" : ""}`}
                                     style={{ "--i": i } as React.CSSProperties}
                                     aria-current={active ? "true" : undefined}
-                                    onClick={() => {
-                                        setActiveSection(item.id);
+                                    onClick={(e) => {
                                         setIsMenuOpen(false);
+                                        if (!item.href) goTo(e, item.id);
                                     }}
                                 >
                                     <span className={`mnav-no ${courier.className}`}>N°{String(i + 1).padStart(2, "0")}</span>
@@ -335,7 +402,7 @@ export default function Navigation() {
                                     className={`dock-item dock-item-nav ${activeSection === item.id ? "active" : ""}`}
                                     data-label={item.label}
                                     aria-label={item.label}
-                                    onClick={() => setActiveSection(item.id)}
+                                    onClick={(e) => (item.href ? setActiveSection(item.id) : goTo(e, item.id))}
                                 >
                                     <span className="dock-icon"><Icon size={20} /></span>
                                     <span className="dock-word">{item.short || item.label}</span>
