@@ -216,6 +216,9 @@ export default function Navigation() {
         window.history.replaceState(null, "", id === "home" ? window.location.pathname : `#${id}`);
     };
 
+    // the dark-mode copy only matches the standard FVL logo; a different logo set in admin is shown as it is
+    const hasDarkLogo = !profile?.logo_url || /NameLogo\.png$/i.test(profile.logo_url);
+
     const scrollToTop = () => {
         glide("home");
     };
@@ -383,8 +386,12 @@ export default function Navigation() {
                             <img
                                 src={profile?.logo_url || "/assets/NameLogo.png"}
                                 alt="FVL"
-                                className="dock-logo w-8 h-8 rounded-full"
+                                className={`dock-logo w-8 h-8 rounded-full ${hasDarkLogo ? "dock-logo-light" : ""}`}
                             />
+                            {/* dark mode: the same logo with light F and L, so it reads on the dark bar */}
+                            {hasDarkLogo && (
+                                <img src="/assets/NameLogo-dark.png" alt="" aria-hidden="true" className="dock-logo dock-logo-dark w-8 h-8 rounded-full" />
+                            )}
                             <span className="dock-tooltip">Admin</span>
                         </a>
                     </div>

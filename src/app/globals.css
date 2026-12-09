@@ -368,10 +368,15 @@ a:hover {
   transition: all 0.2s ease;
 }
 
-:root.dark .dock-logo {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 100%);
-  border-radius: 8px;
-  padding: 2px;
+/* dark mode swaps in the light-lettered copy of the logo (no tile behind it) */
+.dock-logo-dark {
+  display: none;
+}
+:root.dark .dock-logo-light {
+  display: none;
+}
+:root.dark .dock-logo-dark {
+  display: block;
 }
 
 
