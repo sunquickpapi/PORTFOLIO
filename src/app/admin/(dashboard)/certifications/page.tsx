@@ -2,18 +2,46 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Edit, Trash2, Award, Sparkles } from "lucide-react";
+import { Plus, Edit, Trash2, Award, Sparkles, Download, Loader2 } from "lucide-react";
+import { buildCertificatesPdf, type CertForPdf } from "./downloadCertificates";
 
 interface Certification {
     id: string;
     title: string;
     issuer: string;
     date: string;
+    image_url?: string | null;
+    credential_url?: string | null;
 }
 
 export default function CertificationsPage() {
     const [certs, setCerts] = useState<Certification[]>([]);
     const [loading, setLoading] = useState(true);
+    const [pdfProgress, setPdfProgress] = useState<string | null>(null);
+
+    /* every certificate in one PDF, grouped by issuer (see downloadCertificates.ts) */
+    const downloadAll = async () => {
+        if (pdfProgress || certs.length === 0) return;
+        setPdfProgress(`0/${certs.length}`);
+        try {
+            // full name on the cover, in the footer and in the file name
+            const owner = "Muhammad Naufal Bin Mohd Nizam";
+            const bytes = await buildCertificatesPdf(certs as CertForPdf[], owner, (d, t) => setPdfProgress(`${d}/${t}`));
+            const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${owner.replace(/[^\w]+/g, "-").replace(/^-|-$/g, "")}-Certifications.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (err) {
+            console.error("Download All failed:", err);
+            alert("Sorry, the PDF could not be made. Please try again.");
+        } finally {
+            setPdfProgress(null);
+        }
+    };
 
     useEffect(() => {
         fetchCerts();
@@ -67,6 +95,7 @@ export default function CertificationsPage() {
                             <Award size={22} color="#1B4F72" />
                             <h2 className="section-title">Verified Achievements</h2>
                         </div>
+                        <div className="section-actions">
                         <Link
                             href="/admin/certifications/new"
                             id="btn-add-certification"
@@ -76,6 +105,17 @@ export default function CertificationsPage() {
                             <Plus size={22} />
                             <span>Add Certification</span>
                         </Link>
+                        <button
+                            type="button"
+                            onClick={downloadAll}
+                            disabled={!!pdfProgress || certs.length === 0}
+                            className="btn-download-all"
+                            title="Download every certificate as one PDF, grouped by issuer"
+                        >
+                            {pdfProgress ? <Loader2 size={20} className="spin" /> : <Download size={20} />}
+                            <span>{pdfProgress ? `Preparing ${pdfProgress}` : "Download All"}</span>
+                        </button>
+                        </div>
                     </div>
 
                     <div className="table-wrapper">
@@ -373,6 +413,44 @@ export default function CertificationsPage() {
                     border: none;
                 }
 
+                .section-actions {
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 0.75rem;
+                }
+                .btn-download-all {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    white-space: nowrap;
+                    padding: 0.6rem 1.4rem;
+                    background: #fff;
+                    color: #1b4f72;
+                    border: 1.5px solid rgba(27, 79, 114, 0.35);
+                    border-radius: 1.25rem;
+                    font-size: 0.85rem;
+                    font-weight: 850;
+                    cursor: pointer;
+                    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+                }
+                .btn-download-all:hover:not(:disabled) {
+                    transform: translateY(-3px) scale(1.02);
+                    border-color: #1b4f72;
+                    box-shadow: 0 12px 25px rgba(27, 79, 114, 0.15);
+                }
+                .btn-download-all:disabled {
+                    opacity: 0.7;
+                    cursor: progress;
+                }
+                .btn-download-all :global(.spin) {
+                    animation: dl-spin 0.9s linear infinite;
+                }
+                @keyframes dl-spin {
+                    to {
+                        transform: rotate(360deg);
+                    }
+                }
                 :global(.btn-premium-add:hover) {
                     transform: translateY(-3px) scale(1.02);
                     box-shadow: 0 12px 25px rgba(27, 79, 114, 0.25) !important;
@@ -406,6 +484,8 @@ export default function CertificationsPage() {
                     .glass-section { border-radius: 1.5rem; }
                     .section-header { padding: 1.5rem; flex-direction: column; gap: 1rem; align-items: flex-start; }
                     .btn-premium-add { width: 100%; justify-content: center; }
+                    .section-actions { width: 100%; }
+                    .section-actions > :global(*) { flex: 1; justify-content: center; }
                     .action-btns { flex-direction: row; }
                 }
             `}</style>
