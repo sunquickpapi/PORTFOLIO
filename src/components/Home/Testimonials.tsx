@@ -237,6 +237,66 @@ export default function Testimonials() {
         Array.from(st.children).forEach((c) => ro.observe(c));
         return () => ro.disconnect();
     }, [phone, layout, testimonials.length]);
+    /* desktop: every message on one screen. Pick the grid (columns x rows) that lets the bubbles be
+       biggest, shrink them to fit (a little overlap is fine), nudge each off-grid so it looks scattered,
+       and work out how far a bubble must shift when hovered so its full-size self stays on screen. */
+    const wallRef = useRef<HTMLDivElement>(null);
+    const [scatter, setScatter] = useState<{ k: number; items: { x: number; y: number; hx: number; hy: number }[] } | null>(null);
+    const scatterLayout = useCallback(() => {
+        const st = wallRef.current;
+        if (!st) return;
+        const kids = Array.from(st.children) as HTMLElement[];
+        const n = kids.length;
+        if (!n) return;
+        const W = st.clientWidth;
+        const H = st.clientHeight;
+        const ws = kids.map((k) => k.offsetWidth);
+        const hs = kids.map((k) => k.offsetHeight);
+        const bw = Math.max(...ws);
+        const bh = Math.max(...hs);
+        // biggest bubbles win; near-ties go to the wider layout (one long row reads better than a square)
+        const fits = Array.from({ length: Math.min(n, 5) }, (_, j) => {
+            const c = j + 1;
+            const r = Math.ceil(n / c);
+            return { c, r, k: Math.min(1, ((W / c) * 1.08) / bw, ((H / r) * 1.06) / bh) };
+        });
+        const top = Math.max(...fits.map((f) => f.k));
+        const { r, k } = fits.filter((f) => f.k >= top * 0.95).pop()!;
+        // spread the messages evenly over the rows (9 -> 3/3/3, 7 -> 4/3), each row centred
+        const base = Math.floor(n / r);
+        const extra = n % r;
+        const rowOf: { row: number; col: number; inRow: number }[] = [];
+        for (let row = 0; row < r; row++) {
+            const inRow = base + (row < extra ? 1 : 0);
+            for (let col = 0; col < inRow; col++) rowOf.push({ row, col, inRow });
+        }
+        const c = Math.max(...rowOf.map((p) => p.inRow));
+        const cellW = W / c;
+        const cellH = H / r;
+        const items = kids.map((_, i) => {
+            const { row, col, inRow } = rowOf[i];
+            const cx = (W - inRow * cellW) / 2 + (col + 0.5) * cellW + [-1, 1, 0.4, -0.6, 0.8, -0.3][i % 6] * cellW * 0.05;
+            const cy = (row + 0.5) * cellH + [0.5, -0.6, 0.9, -0.2, -0.8, 0.3][i % 6] * cellH * 0.06;
+            // hover: full size, kept inside the stage
+            const hw = (ws[i] * 1.02) / 2;
+            const hh = (hs[i] * 1.02) / 2;
+            const hx = Math.min(Math.max(cx, hw), W - hw) - cx;
+            const hy = Math.min(Math.max(cy, hh), H - hh) - cy;
+            return { x: cx - ws[i] / 2, y: cy - hs[i] / 2, hx, hy };
+        });
+        setScatter({ k, items });
+    }, []);
+    useLayoutEffect(() => {
+        if (phone) return;
+        scatterLayout();
+        const st = wallRef.current;
+        if (!st) return;
+        const ro = new ResizeObserver(() => scatterLayout());
+        ro.observe(st);
+        Array.from(st.children).forEach((c) => ro.observe(c));
+        return () => ro.disconnect();
+    }, [phone, scatterLayout, testimonials.length]);
+
     // the popup: Esc closes it
     useEffect(() => {
         if (open === null) return;
@@ -283,7 +343,7 @@ export default function Testimonials() {
             style={
                 phone
                     ? { height: "100svh", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "76px 0 18px", scrollMarginTop: 0 }
-                    : { minHeight: "100svh", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "center", padding: "120px 0 60px", scrollMarginTop: 0 }
+                    : { height: "100svh", minHeight: 620, boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "112px 0 36px", scrollMarginTop: 0 }
             }
         >
             {phone ? (
@@ -308,11 +368,28 @@ export default function Testimonials() {
                     <span className={`tm-hint ${courier.className}`}>TAP A MESSAGE TO OPEN IT</span>
                 </div>
             ) : (
-                <div className="container relative z-10" style={{ maxWidth: "1300px" }}>
-                    <div className="tm-wall">
-                        {testimonials.map((t, i) => (
-                            <Bubble key={t.id} t={t} i={i} />
-                        ))}
+                <div className="container relative z-10 tm-desk" style={{ maxWidth: "1300px" }}>
+                    <div className="tm-wall tm-scatter" ref={wallRef} style={{ "--k": scatter?.k ?? 1 } as React.CSSProperties}>
+                        {testimonials.map((t, i) => {
+                            const p = scatter?.items[i];
+                            return (
+                                <Bubble
+                                    key={t.id}
+                                    t={t}
+                                    i={i}
+                                    style={
+                                        {
+                                            left: p?.x ?? 0,
+                                            top: p?.y ?? 0,
+                                            "--hx": `${p?.hx ?? 0}px`,
+                                            "--hy": `${p?.hy ?? 0}px`,
+                                            zIndex: i + 1,
+                                            visibility: p ? "visible" : "hidden",
+                                        } as React.CSSProperties
+                                    }
+                                />
+                            );
+                        })}
                     </div>
                 </div>
             )}
@@ -458,6 +535,35 @@ export default function Testimonials() {
                     letter-spacing: 0.06em;
                     text-transform: uppercase;
                     color: #3a7ca5;
+                }
+                /* desktop: one screen, bubbles scattered and shrunk to fit (see scatterLayout) */
+                .tm-desk {
+                    flex: 1;
+                    min-height: 0;
+                    width: 100%;
+                    display: flex;
+                }
+                .tm-scatter {
+                    position: relative;
+                    flex: 1;
+                    display: block;
+                    padding: 0;
+                }
+                .tm-scatter :global(.tm-b) {
+                    position: absolute;
+                    width: 360px;
+                    transform-origin: 50% 50%;
+                    transform: rotate(var(--rot)) scale(var(--k));
+                }
+                /* hover: the bubble comes forward at full size (shifted to stay on screen); the rest fall back */
+                .tm-scatter :global(.tm-b:hover) {
+                    z-index: 60 !important;
+                    transform: translate(var(--hx), var(--hy)) rotate(0deg) scale(1.02);
+                }
+                :global(.tm-scatter:has(.tm-b:hover) .tm-b:not(:hover)) {
+                    transform: rotate(var(--rot)) scale(calc(var(--k) * 0.94));
+                    filter: blur(1.5px) saturate(0.7);
+                    opacity: 0.4;
                 }
                 /* the popup opened from a mini */
                 .tm-pop {
