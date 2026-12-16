@@ -434,6 +434,14 @@ export default function Testimonials() {
                     --shade: #dbe7ef;
                     --shadow: #a9cbe1;
                 }
+                /* dark mode: the navy outline vanishes on the dark page, so the outline turns light blue,
+                   the paper dims slightly and the drop shadow goes deep blue instead of glowing */
+                :global(.dark) .tm-wall :global(.tm-b) {
+                    --edge: #8fbbd8;
+                    --fill: #eef3f7;
+                    --shade: #cfdce6;
+                    --shadow: #1e4460;
+                }
                 /* the hovered bubble comes forward; the rest fall back */
                 .tm-wall :global(.tm-b:hover) {
                     z-index: 5;

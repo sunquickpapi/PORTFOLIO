@@ -28,7 +28,7 @@ export default function Footer() {
                     {/* Brand Column */}
                     <div className="footer-col brand-col">
                         <div className="footer-brand">
-                            <img src="/assets/circleLogo.png" alt="Naufal N Logo" className="footer-logo-img" />
+                            <img loading="lazy" decoding="async" src="/assets/circleLogo.png" alt="Naufal N Logo" className="footer-logo-img" />
                             <div className="brand-text">
                                 <span className="brand-name">Naufal N</span>
                                 <span className="brand-tagline">Portfolio 2.0</span>

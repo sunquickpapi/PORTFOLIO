@@ -106,7 +106,7 @@ function TechChip({ name, src }: { name: string; src: string | null }) {
             <span className="pst-chip-face">
                 {src && !broken ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={src} alt="" draggable={false} onError={() => setBroken(true)} />
+                    <img loading="lazy" decoding="async" src={src} alt="" draggable={false} onError={() => setBroken(true)} />
                 ) : (
                     <span className="pst-mono">{monogram(name)}</span>
                 )}
@@ -552,7 +552,7 @@ export default function ProjectsStack() {
                                     <span className="pst-clip">
                                         {p.image_url ? (
                                             // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
+                                            <img loading="lazy" decoding="async" src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
                                         ) : (
                                             <span className="pst-noimg" />
                                         )}
@@ -586,7 +586,7 @@ export default function ProjectsStack() {
                                 <span className="pst-clip">
                                     {p.image_url ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
+                                        <img loading="lazy" decoding="async" src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
                                     ) : (
                                         <span className="pst-noimg" />
                                     )}
@@ -631,7 +631,7 @@ export default function ProjectsStack() {
                                 <span className="pst-logo-frame">
                                     {p.logo_url ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={p.logo_url} alt={a < 0.5 ? `${p.title} logo` : ""} draggable={false} />
+                                        <img loading="lazy" decoding="async" src={p.logo_url} alt={a < 0.5 ? `${p.title} logo` : ""} draggable={false} />
                                     ) : (
                                         <FolderKanban className="pst-fallback" strokeWidth={1.6} aria-hidden="true" />
                                     )}

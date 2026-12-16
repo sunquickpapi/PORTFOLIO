@@ -31,7 +31,7 @@ function Cover({ b, big }: { b: Blog; big?: boolean }) {
         <span className={`bl-cover ${big ? "is-big" : ""}`}>
             {b.header_image_url && !broken ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={b.header_image_url} alt="" draggable={false} onError={() => setBroken(true)} />
+                <img loading="lazy" decoding="async" src={b.header_image_url} alt="" draggable={false} onError={() => setBroken(true)} />
             ) : (
                 <span className="bl-noimg" />
             )}

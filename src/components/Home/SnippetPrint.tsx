@@ -15,6 +15,7 @@ export default function SnippetPrint({ snippet, fallback }: { snippet: Snippet; 
     return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+            loading="lazy"
             src={printSrc(src)}
             alt=""
             draggable={false}
