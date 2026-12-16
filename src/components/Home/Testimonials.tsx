@@ -297,12 +297,21 @@ export default function Testimonials() {
         return () => ro.disconnect();
     }, [phone, scatterLayout, testimonials.length]);
 
-    // the popup: Esc closes it
+    // the popup: Esc closes it; focus moves to its close button and goes back to the message afterwards
+    const closeRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         if (open === null) return;
-        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+        const back = document.activeElement as HTMLElement | null;
+        closeRef.current?.focus({ preventScroll: true });
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setOpen(null);
+            if (e.key === "Tab") (e.preventDefault(), closeRef.current?.focus()); // keep focus inside the popup
+        };
         window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            back?.focus?.({ preventScroll: true });
+        };
     }, [open]);
 
     useEffect(() => {
@@ -377,6 +386,7 @@ export default function Testimonials() {
                                     key={t.id}
                                     t={t}
                                     i={i}
+                                    onOpen={() => setOpen(i)}
                                     style={
                                         {
                                             left: p?.x ?? 0,
@@ -399,7 +409,7 @@ export default function Testimonials() {
                     <div className="tm-pop" onClick={() => setOpen(null)} role="dialog" aria-modal="true" aria-label={`Message from ${testimonials[open].author}`}>
                         <div className="tm-wall tm-pop-card" onClick={(e) => e.stopPropagation()}>
                             <Bubble t={testimonials[open]} i={open} />
-                            <button type="button" className="tm-pop-x" aria-label="Close" onClick={() => setOpen(null)}>
+                            <button ref={closeRef} type="button" className="tm-pop-x" aria-label="Close" onClick={() => setOpen(null)}>
                                 <X size={18} strokeWidth={2.4} />
                             </button>
                         </div>
@@ -556,11 +566,13 @@ export default function Testimonials() {
                     transform: rotate(var(--rot)) scale(var(--k));
                 }
                 /* hover: the bubble comes forward at full size (shifted to stay on screen); the rest fall back */
-                .tm-scatter :global(.tm-b:hover) {
+                .tm-scatter :global(.tm-b:hover),
+                .tm-scatter :global(.tm-b:focus-visible) {
                     z-index: 60 !important;
                     transform: translate(var(--hx), var(--hy)) rotate(0deg) scale(1.02);
                 }
-                :global(.tm-scatter:has(.tm-b:hover) .tm-b:not(:hover)) {
+                :global(.tm-scatter:has(.tm-b:hover) .tm-b:not(:hover)),
+                :global(.tm-scatter:has(.tm-b:focus-visible) .tm-b:not(:focus-visible)) {
                     transform: rotate(var(--rot)) scale(calc(var(--k) * 0.94));
                     filter: blur(1.5px) saturate(0.7);
                     opacity: 0.4;
@@ -585,6 +597,15 @@ export default function Testimonials() {
                     width: min(100%, 420px);
                     padding: 0;
                     animation: tm-pop-in 0.42s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+                }
+                .tm-scatter :global(.tm-b) {
+                    cursor: pointer;
+                }
+                .tm-scatter :global(.tm-b:focus-visible) {
+                    outline: none;
+                }
+                .tm-scatter :global(.tm-b:focus-visible .tm-frame) {
+                    filter: drop-shadow(0 0 0 #3a7ca5) drop-shadow(0 0 6px rgba(58, 124, 165, 0.55));
                 }
                 .tm-pop-card :global(.tm-b) {
                     transform: none !important;
