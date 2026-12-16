@@ -12,12 +12,38 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://fvlnzm.my";
+const SITE_DESCRIPTION =
+  "Naufal Nizam, Intelligent System Engineering student at UiTM. Projects, code snippets, a journal and certifications across AI, iOS and web.";
+
 export const metadata: Metadata = {
-  title: "Naufal - Portfolio",
-  description: "Professional Portfolio of Naufal N - Intelligent System Engineer specializing in AI and precision engineering.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Naufal Nizam | Intelligent System Engineer",
+    template: "%s | Naufal Nizam",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "Naufal Nizam",
+  authors: [{ name: "Muhammad Naufal Bin Mohd Nizam", url: SITE_URL }],
+  creator: "Muhammad Naufal Bin Mohd Nizam",
+  alternates: { canonical: "/" },
   icons: {
     icon: "/assets/circleLogo.png",
     apple: "/assets/circleLogo.png",
+  },
+  // link previews (LinkedIn, WhatsApp, X, Telegram...). The image comes from src/app/opengraph-image.png
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Naufal Nizam",
+    title: "Naufal Nizam | Intelligent System Engineer",
+    description: SITE_DESCRIPTION,
+    locale: "en_MY",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Naufal Nizam | Intelligent System Engineer",
+    description: SITE_DESCRIPTION,
   },
 };
 
