@@ -182,6 +182,91 @@ const tri = (d: number, prev: number, mid: number, next: number) => (d < 0 ? ler
 // phones: section padding (the top clears the menu button)
 const PHONE_PAD = { top: 72, bottom: 14 };
 
+/** Rounded folder outline (w x h) with a tab raised along the top on one side, as an SVG path. */
+function folderPath(w: number, h: number, tabSide: "left" | "right", tabW: number, tabH: number, r = 18) {
+    const s = Math.min(tabH * 1.4, 40); // length of the slope from the tab down to the body
+    const rr = Math.min(r, tabH, w / 4);
+    const top = tabH; // the body's top edge, below the tab
+    if (tabSide === "left") {
+        return [
+            `M0 ${rr}`,
+            `Q0 0 ${rr} 0`,
+            `L${tabW - rr} 0`,
+            `Q${tabW} 0 ${tabW + rr * 0.6} ${rr * 0.5}`,
+            `L${tabW + s - rr * 0.6} ${top - rr * 0.5}`,
+            `Q${tabW + s} ${top} ${tabW + s + rr} ${top}`,
+            `L${w - rr} ${top}`,
+            `Q${w} ${top} ${w} ${top + rr}`,
+            `L${w} ${h - rr}`,
+            `Q${w} ${h} ${w - rr} ${h}`,
+            `L${rr} ${h}`,
+            `Q0 ${h} 0 ${h - rr}`,
+            "Z",
+        ].join(" ");
+    }
+    const x0 = w - tabW; // tab on the right
+    return [
+        `M0 ${top + rr}`,
+        `Q0 ${top} ${rr} ${top}`,
+        `L${x0 - s - rr} ${top}`,
+        `Q${x0 - s} ${top} ${x0 - s + rr * 0.6} ${top - rr * 0.5}`,
+        `L${x0 - rr * 0.6} ${rr * 0.5}`,
+        `Q${x0} 0 ${x0 + rr} 0`,
+        `L${w - rr} 0`,
+        `Q${w} 0 ${w} ${rr}`,
+        `L${w} ${h - rr}`,
+        `Q${w} ${h} ${w - rr} ${h}`,
+        `L${rr} ${h}`,
+        `Q0 ${h} 0 ${h - rr}`,
+        "Z",
+    ].join(" ");
+}
+
+/** The main project image as an open folder: a blurred copy of the image is the folder's back, the
+ *  image itself is a sheet rising out of it, and a frosted pocket in front carries the label. */
+function FolderImage({ p, w, h, idx, alt }: { p: Project; w: number; h: number; idx: number; alt: string }) {
+    const no = `N°${String(idx + 1).padStart(2, "0")}`;
+    const year = (p.date || "").match(/\d{4}/)?.[0] || "";
+    const img = (cls: string, a = "") =>
+        p.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img loading="lazy" decoding="async" className={cls} src={p.image_url} alt={a} draggable={false} />
+        ) : (
+            <span className={`${cls} pst-noimg`} />
+        );
+    const pocketH = Math.round(h * 0.6);
+    const tabH = Math.round(Math.min(34, h * 0.11));
+    const pocketPath = folderPath(w, pocketH, "left", Math.round(w * 0.36), tabH);
+    const backPath = folderPath(w, h, "left", Math.round(w * 0.38), tabH);
+    return (
+        <span className="pf" style={{ ["--w" as string]: `${w}px`, ["--h" as string]: `${h}px`, ["--ph" as string]: `${pocketH}px` }}>
+            <span className="pf-back" style={{ clipPath: `path("${backPath}")` }}>
+                {img("pf-back-img")}
+            </span>
+            <span className="pf-sheet">{img("pf-sheet-img", alt)}</span>
+            <span className="pf-pocket" style={{ clipPath: `path("${pocketPath}")` }}>
+                {img("pf-blur")}
+                <span className="pf-tint" />
+            </span>
+            <svg className="pf-rim" width={w} height={pocketH} viewBox={`0 0 ${w} ${pocketH}`} aria-hidden="true">
+                <path d={pocketPath} />
+            </svg>
+            <span className="pf-label">
+                <span className="pf-name">{p.category || p.title}</span>
+                <span className="pf-sub">
+                    {no}
+                    {year ? ` · ${year}` : ""}
+                </span>
+            </span>
+            <span className="pf-chip" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+            </span>
+        </span>
+    );
+}
+
 export default function ProjectsStack() {
     const [projects, setProjects] = useState<Project[]>([]);
     const [skills, setSkills] = useState<Skill[]>([]);
@@ -517,7 +602,7 @@ export default function ProjectsStack() {
 
             <div
                 ref={stageRef}
-                className={`pst-stage ${dragging ? "is-dragging" : ""} ${narrow ? "is-narrow" : ""} ${phone ? "is-phone" : ""}`}
+                className={`pst-stage ${dragging ? "is-dragging" : ""} ${narrow ? "is-narrow" : ""} ${phone ? "is-phone" : ""} is-folder`}
                 data-no-ripple=""
                 tabIndex={0}
                 onPointerDown={onDown}
@@ -549,14 +634,7 @@ export default function ProjectsStack() {
                                 }}
                             >
                                 <span className="pst-bub">
-                                    <span className="pst-clip">
-                                        {p.image_url ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img loading="lazy" decoding="async" src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
-                                        ) : (
-                                            <span className="pst-noimg" />
-                                        )}
-                                    </span>
+                                    <FolderImage p={p} w={imgW} h={imgH} idx={i} alt={a < 0.5 ? p.title : ""} />
                                 </span>
                             </div>
                         );
@@ -583,14 +661,7 @@ export default function ProjectsStack() {
                             onClick={() => Math.round(pos) !== Math.round(pos + d) && go(targetRef.current + Math.round(d))}
                         >
                             <span className="pst-bub">
-                                <span className="pst-clip">
-                                    {p.image_url ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img loading="lazy" decoding="async" src={p.image_url} alt={a < 0.5 ? p.title : ""} draggable={false} />
-                                    ) : (
-                                        <span className="pst-noimg" />
-                                    )}
-                                </span>
+                                <FolderImage p={p} w={imgW} h={imgH} idx={i} alt={a < 0.5 ? p.title : ""} />
                             </span>
                         </div>
                     );
@@ -725,7 +796,171 @@ export default function ProjectsStack() {
 
             </div>
 
+
             <style jsx>{`
+                /* ---------- the main image as an open folder (see FolderImage) ---------- */
+                .pst-stage.is-folder .pst-bub,
+                .pst-stage.is-folder .pst-img:hover .pst-bub {
+                    border-radius: 0;
+                    transform: none;
+                }
+                .pst-stage.is-folder .pst-img .pst-bub::before {
+                    display: none;
+                }
+                .pst-stage :global(.pf) {
+                    position: absolute;
+                    inset: 0;
+                    display: block;
+                    filter: drop-shadow(0 24px 26px rgba(13, 42, 66, 0.28)) drop-shadow(0 2px 3px rgba(13, 42, 66, 0.12));
+                }
+                .pst-stage :global(.pf-back),
+                .pst-stage :global(.pf-pocket) {
+                    position: absolute;
+                    left: 0;
+                    width: var(--w);
+                    overflow: hidden;
+                }
+                .pst-stage :global(.pf-back) {
+                    top: 0;
+                    height: var(--h);
+                    background: #dfe9f0;
+                }
+                .pst-stage :global(.pf-pocket),
+                .pst-stage :global(.pf-rim) {
+                    position: absolute;
+                    left: 0;
+                    bottom: 0;
+                    height: var(--ph);
+                    transition: transform 0.55s cubic-bezier(0.34, 1.5, 0.5, 1);
+                }
+                .pst-stage :global(.pf img),
+                .pst-stage :global(.pf .pst-noimg) {
+                    position: absolute;
+                    left: 0;
+                    width: var(--w);
+                    height: var(--h);
+                    object-fit: cover;
+                    object-position: top center;
+                    display: block;
+                    pointer-events: none;
+                }
+                .pst-stage :global(.pf-back-img) {
+                    top: 0;
+                    transition: transform 0.6s ease;
+                }
+                /* the blurred copy inside the pocket lines up with the image behind it */
+                .pst-stage :global(.pf .pf-blur) {
+                    bottom: 0;
+                    filter: blur(22px) saturate(1.25);
+                    transform: scale(1.12);
+                }
+                .pst-stage :global(.pf-tint) {
+                    position: absolute;
+                    inset: 0;
+                }
+                .pst-stage :global(.pf-rim) {
+                    overflow: visible;
+                    pointer-events: none;
+                }
+                .pst-stage :global(.pf-rim path) {
+                    fill: none;
+                    stroke-width: 1.5;
+                }
+                .pst-stage :global(.pf-label) {
+                    position: absolute;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                    z-index: 3;
+                    transition: transform 0.55s cubic-bezier(0.34, 1.5, 0.5, 1);
+                }
+                .pst-stage :global(.pf-name) {
+                    font-size: clamp(15px, calc(var(--w) * 0.042), 22px);
+                    font-weight: 600;
+                    letter-spacing: -0.01em;
+                    text-transform: capitalize;
+                }
+                .pst-stage :global(.pf-sub) {
+                    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+                    font-size: clamp(10px, calc(var(--w) * 0.026), 13px);
+                    letter-spacing: 0.08em;
+                }
+
+                /* the image is a sheet rising out of the folder; the back is a blurred copy of it */
+                .pst-stage :global(.pf .pf-back-img) {
+                    filter: blur(16px) saturate(1.3);
+                    transform: scale(1.15);
+                }
+                .pst-stage :global(.pf-sheet) {
+                    position: absolute;
+                    left: 9%;
+                    right: 9%;
+                    top: 7%;
+                    height: 74%;
+                    overflow: hidden;
+                    border-radius: 12px;
+                    background: #fff;
+                    box-shadow: 0 0 0 1px rgba(13, 42, 66, 0.08), 0 12px 24px -12px rgba(13, 42, 66, 0.45);
+                    transition: transform 0.6s cubic-bezier(0.34, 1.5, 0.5, 1);
+                }
+                .pst-stage :global(.pf .pf-sheet-img) {
+                    width: 100%;
+                    height: 100%;
+                }
+                /* the pocket: frosted and see-through at the top, fading to white where the label sits */
+                .pst-stage :global(.pf .pf-tint) {
+                    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.72) 55%, rgba(255, 255, 255, 0.96) 100%);
+                }
+                .pst-stage :global(.pf .pf-rim path) {
+                    stroke: rgba(255, 255, 255, 0.95);
+                }
+                .pst-stage :global(.pf .pf-label) {
+                    left: 24px;
+                    bottom: calc(var(--ph) - 74px);
+                    color: #13202b;
+                }
+                .pst-stage :global(.pf .pf-sub) {
+                    color: #5b7184;
+                }
+                .pst-stage :global(.pf-chip) {
+                    position: absolute;
+                    right: 16px;
+                    bottom: 14px;
+                    z-index: 3;
+                    display: flex;
+                    gap: 4px;
+                    padding: 9px 12px;
+                    border-radius: 10px;
+                    background: linear-gradient(180deg, #f3f5f7, #dfe4e8);
+                    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(13, 42, 66, 0.12), 0 4px 10px -4px rgba(13, 42, 66, 0.35);
+                }
+                .pst-stage :global(.pf-chip i) {
+                    width: 11px;
+                    height: 11px;
+                    border: 2.5px solid #13202b;
+                    border-radius: 4px;
+                }
+
+                /* hover: the folder opens a little */
+                .pst-stage:not(.is-dragging) .pst-img:hover :global(.pf-pocket),
+                .pst-stage:not(.is-dragging) .pst-img:hover :global(.pf-rim) {
+                    transform: translateY(8px);
+                }
+                .pst-stage:not(.is-dragging) .pst-img:hover :global(.pf-label),
+                .pst-stage:not(.is-dragging) .pst-img:hover :global(.pf-chip) {
+                    transform: translateY(8px);
+                }
+                .pst-stage:not(.is-dragging) .pst-img:hover :global(.pf-sheet) {
+                    transform: translateY(-14px) rotate(-1.5deg);
+                }
+                /* dark mode: deeper shadow, the pale pockets dim a touch */
+                :global(.dark) .pst-stage :global(.pf) {
+                    filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.6));
+                }
+                :global(.dark) .pst-stage :global(.pf .pf-tint) {
+                    background: linear-gradient(180deg, rgba(232, 238, 243, 0.16) 0%, rgba(232, 238, 243, 0.7) 55%, rgba(232, 238, 243, 0.94) 100%);
+                }
+
                 /* fills the screen; the showcase sits in the middle (top padding clears the nav bar) */
                 .pst-section {
                     position: relative;
