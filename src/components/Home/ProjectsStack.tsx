@@ -252,7 +252,6 @@ function FolderImage({ p, w, h, idx, alt }: { p: Project; w: number; h: number; 
                 <path d={pocketPath} />
             </svg>
             <span className="pf-label">
-                <span className="pf-name">{p.category || p.title}</span>
                 <span className="pf-sub">
                     {no}
                     {year ? ` · ${year}` : ""}
@@ -883,7 +882,7 @@ export default function ProjectsStack() {
                 }
                 .pst-stage :global(.pf-sub) {
                     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-                    font-size: clamp(10px, calc(var(--w) * 0.026), 13px);
+                    font-size: clamp(11px, calc(var(--w) * 0.03), 15px);
                     letter-spacing: 0.08em;
                 }
 
@@ -915,10 +914,12 @@ export default function ProjectsStack() {
                 .pst-stage :global(.pf .pf-rim path) {
                     stroke: rgba(255, 255, 255, 0.95);
                 }
+                /* number and year sit bottom-left, on the same line as the dot chip */
                 .pst-stage :global(.pf .pf-label) {
-                    left: 24px;
-                    bottom: calc(var(--ph) - 74px);
-                    color: #13202b;
+                    left: 22px;
+                    bottom: 12px;
+                    height: 34px;
+                    justify-content: center;
                 }
                 .pst-stage :global(.pf .pf-sub) {
                     color: #5b7184;

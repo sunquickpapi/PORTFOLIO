@@ -5,6 +5,10 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Shield, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, Home as HomeIcon, Github, Linkedin, FileText, User, Code, Layout, MessageSquare, BookOpen, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
+import { Courier_Prime } from "next/font/google";
+import "@/components/Admin/admin-skin.css";
+
+const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-courier" });
 
 /**
  * ============================================================================
@@ -63,124 +67,97 @@ export default function LoginView() {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[var(--portfolio-bg)] text-[var(--color-text-primary)] flex items-center justify-center p-6 sm:p-12 font-sans relative overflow-hidden transition-colors duration-500">
-            {/* Moving Background Layer */}
-            <div className="absolute inset-0 z-0 opacity-[0.4] pointer-events-none">
-                <style>{`
-                    @keyframes drift-diag {
-                        0% { transform: translate(0, 0) skewX(-20deg); }
-                        50% { transform: translate(40px, -20px) skewX(-20deg); }
-                        100% { transform: translate(0, 0) skewX(-20deg); }
-                    }
-                    .geo-bar {
-                        position: absolute;
-                        background: linear-gradient(135deg, var(--geo-bar-color-1) 0%, var(--geo-bar-color-2) 100%);
-                        transform: skewX(-20deg);
-                        animation: drift-diag 12s infinite linear;
-                        border-left: 2px solid var(--card-border);
-                    }
-                `}</style>
-                <div className="geo-bar w-[400px] h-[40px] top-[10%] left-[-50px]" style={{ animationDelay: '0s' }}></div>
-                <div className="geo-bar w-[300px] h-[30px] top-[30%] right-[10%] animation-reverse" style={{ animationDuration: '15s', animationDirection: 'reverse' }}></div>
-                <div className="geo-bar w-[500px] h-[60px] bottom-[20%] left-[10%]" style={{ animationDuration: '11s' }}></div>
-                <div className="geo-bar w-[250px] h-[25px] top-[50%] left-[30%]" style={{ animationDuration: '16s' }}></div>
-                <div className="geo-bar w-[450px] h-[45px] bottom-[-20px] right-[20%]" style={{ animationDuration: '14s' }}></div>
-            </div>
+        <div className={`admin-skin admin-login ${courier.variable}`}>
+            <main className="al-main">
+                {/* the sign-in card is a file slip, like the site's "view all" files */}
+                <div className="al-file">
+                    <span className="al-page" aria-hidden="true" />
+                    <div className="al-slip">
+                        <div className="al-top">
+                            <span className="al-k">FILE:: N°00</span>
+                            <span className="al-k al-k-r">ADMIN · RESTRICTED</span>
+                        </div>
 
-            <main className="w-full max-w-[520px] flex flex-col items-center relative z-10" style={{ gap: '48px' }}>
-                {/* Brand Identity - Refined Scale */}
-                <div className="flex flex-col items-center gap-[24px]">
-                    <div className="w-[80px] h-[80px] rounded-[1.75rem] bg-slate-900 flex items-center justify-center shadow-2xl shadow-slate-200 dark:shadow-none">
-                        <Shield className="w-10 h-10 text-white" strokeWidth={1.5} />
-                    </div>
-                    <div className="text-center space-y-2">
-                        <h1 className="text-[48px] font-extrabold tracking-tighter text-[var(--color-text-primary)] leading-tight">Admin Portal</h1>
-                        <p className="text-[var(--color-text-muted)] text-[13px] font-bold uppercase tracking-[0.4em]">Secure Signature Required</p>
-                    </div>
-                </div>
-
-                {/* Login Card - Interactive Refinement */}
-                <div className="w-full bg-[var(--glass-bg)] backdrop-blur-xl border border-[var(--glass-border)] rounded-[4rem] shadow-[0_64px_128px_-32px_var(--glass-shadow-color)] transition-all duration-500" style={{ padding: '48px', display: 'flex', flexDirection: 'column', gap: '48px' }}>
-                    <h2 className="text-center font-bold text-[32px] tracking-tighter text-[var(--color-text-primary)]">Sign In to Dashboard</h2>
-
-                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-                        {/* Field: Identity */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                            <label className="text-[12px] font-bold text-[var(--color-text-muted)] uppercase tracking-[0.3em] pl-6">
-                                Digital Identity
-                            </label>
-                            <div className="group relative">
-                                <div className="absolute top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] group-focus-within:text-[var(--color-text-primary)] transition-colors z-10" style={{ left: '32px' }}>
-                                    <Mail size={20} strokeWidth={2} />
-                                </div>
-                                <input
-                                    type="email"
-                                    required
-                                    className="w-full bg-[var(--portfolio-bg)] border border-[var(--card-border)] rounded-[2rem] pr-12 text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-blue)] focus:border-[var(--color-accent-blue)] transition-all text-[18px] font-medium placeholder:text-[var(--color-text-muted)]/50"
-                                    placeholder="admin@example.com"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    style={{ paddingTop: '24px', paddingBottom: '24px', paddingLeft: '84px' }}
-                                />
+                        <div className="al-brand">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img className="al-logo al-logo-light" src="/assets/NameLogo.png" alt="FVL" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img className="al-logo al-logo-dark" src="/assets/NameLogo-dark.png" alt="" aria-hidden="true" />
+                            <div>
+                                <h1 className="al-title">Admin Portal</h1>
+                                <p className="al-sub">Sign in to manage the portfolio.</p>
                             </div>
                         </div>
 
-                        {/* Field: Security Key */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                            <label className="text-[12px] font-bold text-[var(--color-text-muted)] uppercase tracking-[0.3em] pl-6">
-                                Encryption Key
+                        <form onSubmit={handleSubmit} className="al-form">
+                            {/* Field: Identity */}
+                            <label className="al-field">
+                                <span className="al-label">Email</span>
+                                <span className="al-input-wrap">
+                                    <Mail size={18} strokeWidth={2} className="al-icon" />
+                                    <input
+                                        type="email"
+                                        required
+                                        className="al-input"
+                                        placeholder="admin@example.com"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                    />
+                                </span>
                             </label>
-                            <div className="group relative">
-                                <div className="absolute top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] group-focus-within:text-[var(--color-text-primary)] transition-colors z-10" style={{ left: '32px' }}>
-                                    <Lock size={20} strokeWidth={2} />
+
+                            {/* Field: Security Key */}
+                            <label className="al-field">
+                                <span className="al-label">Password</span>
+                                <span className="al-input-wrap">
+                                    <Lock size={18} strokeWidth={2} className="al-icon" />
+                                    <input
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        className="al-input al-input-pw"
+                                        placeholder="••••••••••••"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="al-eye"
+                                        aria-label={showPassword ? "Hide password" : "Show password"}
+                                    >
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                </span>
+                            </label>
+
+                            {error && (
+                                <div className="al-error" role="alert">
+                                    <AlertCircle size={18} className="shrink-0" />
+                                    <span>{error}</span>
                                 </div>
-                                <input
-                                    type={showPassword ? "text" : "password"}
-                                    required
-                                    className="w-full bg-[var(--portfolio-bg)] border border-[var(--card-border)] rounded-[2rem] pr-28 text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent-blue)] focus:border-[var(--color-accent-blue)] transition-all text-[18px] font-medium placeholder:text-[var(--color-text-muted)]/50"
-                                    placeholder="••••••••••••"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    style={{ paddingTop: '24px', paddingBottom: '24px', paddingLeft: '84px' }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-8 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors p-3 z-10"
-                                >
-                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                                </button>
-                            </div>
-                        </div>
-
-                        {error && (
-                            <div className="flex items-center gap-4 bg-red-50/30 border border-red-100/50 p-6 rounded-[1.5rem] text-red-600 text-base font-semibold">
-                                <AlertCircle size={20} className="shrink-0" />
-                                <span>{error}</span>
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-slate-900 hover:bg-black text-white font-bold rounded-[2rem] flex items-center justify-center gap-4 transition-all active:scale-[0.98] shadow-xl shadow-slate-100 dark:shadow-none"
-                            style={{ height: '72px', marginTop: '32px' }}
-                        >
-                            {loading ? (
-                                <div className="w-6 h-6 border-3 border-white/20 border-t-white rounded-full animate-spin"></div>
-                            ) : (
-                                <>
-                                    <Shield size={20} strokeWidth={2} className="opacity-70" />
-                                    <span className="text-[20px]">Authorize Access</span>
-                                </>
                             )}
-                        </button>
-                    </form>
-                </div>
 
-                <p className="text-[var(--color-text-muted)] text-[11px] font-bold uppercase tracking-[0.6em] opacity-80 pt-4">
-                    © 2024 Naufal OS • Build 2.8
-                </p>
+                            <button type="submit" disabled={loading} className="admin-login-btn al-btn">
+                                {loading ? (
+                                    <div className="al-spin" />
+                                ) : (
+                                    <>
+                                        <Shield size={18} strokeWidth={2} />
+                                        <span>Sign in</span>
+                                        <ArrowRight size={18} strokeWidth={2} />
+                                    </>
+                                )}
+                            </button>
+                        </form>
+
+                        <div className="al-foot">
+                            <span className="al-k">© {new Date().getFullYear()} FVLNZM.MY</span>
+                            <a href="/" className="al-back">
+                                ← Back to site
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </main>
 
             {/* Menu Bar (Dock) - Sync with Navigation.tsx classes */}
@@ -261,6 +238,259 @@ export default function LoginView() {
                     </div>
                 </div>
             </div>
+            <style jsx>{`
+                .admin-login {
+                    min-height: 100vh;
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 120px 20px 60px;
+                    box-sizing: border-box;
+                }
+                .al-main {
+                    width: 100%;
+                    max-width: 460px;
+                }
+                .al-file {
+                    position: relative;
+                }
+                .al-page {
+                    position: absolute;
+                    inset: 8px -10px -8px 12px;
+                    border-radius: 8px 22px 14px 8px;
+                    background: linear-gradient(100deg, #e9eff3, #d9e2e8);
+                    box-shadow: 0 10px 22px -12px rgba(13, 42, 66, 0.45);
+                    transform: rotate(1.2deg);
+                }
+                .al-slip {
+                    position: relative;
+                    padding: 30px 32px 24px 40px;
+                    border-radius: 8px 22px 14px 8px;
+                    background: var(--sk-paper);
+                    box-shadow: var(--sk-shadow);
+                }
+                /* spine fold */
+                .al-slip::before {
+                    content: "";
+                    position: absolute;
+                    top: 0;
+                    bottom: 0;
+                    left: 14px;
+                    width: 1px;
+                    background: var(--sk-rule);
+                    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.7);
+                }
+                .al-top,
+                .al-foot {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 12px;
+                }
+                .al-k {
+                    font-family: var(--sk-kicker);
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.1em;
+                    color: var(--sk-blue);
+                }
+                .al-k-r {
+                    color: var(--sk-mute);
+                }
+                .al-brand {
+                    display: flex;
+                    align-items: center;
+                    gap: 16px;
+                    margin: 26px 0 26px;
+                    padding-bottom: 22px;
+                    border-bottom: 1px dashed var(--sk-rule);
+                }
+                .al-logo {
+                    width: 74px;
+                    height: auto;
+                    flex: none;
+                }
+                .al-logo-dark {
+                    display: none;
+                }
+                :global(.dark) .al-logo-light {
+                    display: none;
+                }
+                :global(.dark) .al-logo-dark {
+                    display: block;
+                }
+                .al-title {
+                    margin: 0;
+                    font-size: 30px;
+                    font-weight: 800;
+                    letter-spacing: -0.04em;
+                    line-height: 1.05;
+                    color: var(--sk-ink);
+                }
+                .al-sub {
+                    margin: 6px 0 0;
+                    font-size: 14px;
+                    color: var(--sk-mute);
+                }
+                .al-form {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 18px;
+                }
+                .al-field {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                }
+                .al-label {
+                    font-family: var(--sk-kicker);
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.12em;
+                    text-transform: uppercase;
+                    color: var(--sk-blue);
+                }
+                .al-input-wrap {
+                    position: relative;
+                    display: block;
+                }
+                .al-input-wrap :global(.al-icon) {
+                    position: absolute;
+                    left: 14px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    color: var(--sk-mute);
+                    pointer-events: none;
+                }
+                .al-input {
+                    width: 100%;
+                    box-sizing: border-box;
+                    height: 50px;
+                    padding: 0 48px 0 44px;
+                    border-radius: 10px;
+                    border: 1.5px solid var(--sk-rule);
+                    background: var(--sk-field);
+                    color: var(--sk-ink);
+                    font-size: 16px;
+                    font-family: inherit;
+                    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+                }
+                .al-input::placeholder {
+                    color: var(--sk-mute);
+                    opacity: 0.6;
+                }
+                .al-input:focus {
+                    outline: none;
+                    border-color: var(--sk-ink-2);
+                    box-shadow: 0 0 0 3px rgba(58, 153, 201, 0.2);
+                }
+                .al-input-wrap:focus-within :global(.al-icon) {
+                    color: var(--sk-ink);
+                }
+                .al-eye {
+                    position: absolute;
+                    right: 6px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    width: 38px;
+                    height: 38px;
+                    display: grid;
+                    place-items: center;
+                    border: 0;
+                    border-radius: 8px;
+                    background: transparent;
+                    color: var(--sk-mute);
+                    cursor: pointer;
+                }
+                .al-eye:hover {
+                    color: var(--sk-ink);
+                    background: var(--sk-hover);
+                }
+                .al-error {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 12px 14px;
+                    border-radius: 10px;
+                    border: 1px dashed rgba(192, 57, 43, 0.5);
+                    background: rgba(192, 57, 43, 0.06);
+                    color: #c0392b;
+                    font-size: 14px;
+                    font-weight: 600;
+                }
+                .al-btn {
+                    margin-top: 6px;
+                    height: 52px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 10px;
+                    font-size: 16px;
+                    cursor: pointer;
+                }
+                .al-btn:disabled {
+                    cursor: wait;
+                    opacity: 0.85;
+                }
+                .al-spin {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    border: 2.5px solid currentColor;
+                    border-top-color: transparent;
+                    animation: al-spin 0.8s linear infinite;
+                }
+                @keyframes al-spin {
+                    to {
+                        transform: rotate(360deg);
+                    }
+                }
+                .al-foot {
+                    margin-top: 24px;
+                    padding-top: 16px;
+                    border-top: 1px dashed var(--sk-rule);
+                }
+                .al-back {
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: var(--sk-ink-2);
+                    text-decoration: none;
+                }
+                .al-back:hover {
+                    text-decoration: underline;
+                }
+                :global(.dark) .al-slip::before {
+                    box-shadow: none;
+                }
+                /* the dock's wordmark is hard-coded near-black; keep it readable in dark mode */
+                :global(.dark) .admin-login :global(.dock .text-slate-950) {
+                    color: #e9eef2;
+                }
+                :global(.dark) .al-page {
+                    background: linear-gradient(100deg, #1a2026, #11161a);
+                }
+                :global(.dark) .al-error {
+                    color: #ff8a7a;
+                }
+                @media (max-width: 480px) {
+                    .al-slip {
+                        padding: 24px 20px 20px 30px;
+                    }
+                    .al-slip::before {
+                        left: 10px;
+                    }
+                    .al-k-r {
+                        display: none;
+                    }
+                    .al-logo {
+                        width: 58px;
+                    }
+                    .al-title {
+                        font-size: 26px;
+                    }
+                }
+            `}</style>
         </div>
     );
 }

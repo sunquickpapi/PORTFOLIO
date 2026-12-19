@@ -2,6 +2,11 @@
 
 import { useTheme } from "@/context/ThemeContext";
 import React from "react";
+import { Courier_Prime } from "next/font/google";
+import "./admin-skin.css";
+
+// the public site's kicker typeface, for the admin skin's labels
+const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-courier" });
 
 export default function AdminThemeWrapper({ children }: { children: React.ReactNode }) {
     const { theme } = useTheme();
@@ -16,7 +21,7 @@ export default function AdminThemeWrapper({ children }: { children: React.ReactN
     const activeTheme = mounted ? theme : 'light';
 
     return (
-        <div className={activeTheme === 'dark' ? 'admin-dark-mode' : 'admin-light-mode'}>
+        <div className={`${activeTheme === 'dark' ? 'admin-dark-mode' : 'admin-light-mode'} admin-skin ${courier.variable}`}>
             <style jsx global>{`
                 .admin-light-mode {
                     --admin-bg: #F8FAFC;

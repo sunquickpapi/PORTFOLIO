@@ -1,0 +1,617 @@
+/* ============================================================================
+   ADMIN SKIN: dresses the admin like the public site (navy ink, paper slips,
+   Courier Prime kickers, dotted paper background, keycap buttons).
+   Styling only: no markup or behaviour depends on anything in here.
+   Everything is scoped under .admin-skin (set by AdminThemeWrapper and the
+   login page); the class is repeated in selectors so the skin outranks the
+   pages' own dark-mode overrides. !important is used where the pages' own scoped styles or
+   inline styles would otherwise win.
+   ============================================================================ */
+
+.admin-skin.admin-skin {
+    --sk-ink: #0d2a42;
+    --sk-ink-2: #1b4f72;
+    --sk-blue: #3a7ca5;
+    --sk-blue-2: #3a99c9;
+    --sk-mute: #5b7184;
+    --sk-line: rgba(13, 42, 66, 0.1);
+    --sk-rule: rgba(13, 42, 66, 0.16);
+    --sk-page: #f4f8fb;
+    --sk-dot: #cfdde8;
+    --sk-paper: linear-gradient(160deg, #fdfefe 0%, #f3f7f9 60%, #e9f0f4 100%);
+    --sk-paper-flat: #fbfcfd;
+    --sk-field: #ffffff;
+    --sk-cap: #dbe7ef;
+    --sk-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 1px rgba(13, 42, 66, 0.07),
+        0 16px 30px -18px rgba(13, 42, 66, 0.42), 0 2px 4px -1px rgba(13, 42, 66, 0.1);
+    --sk-btn-bg: #0d2a42;
+    --sk-btn-fg: #f2f6f9;
+    --sk-btn-drop: #a9cbe1;
+    --sk-hover: rgba(58, 124, 165, 0.08);
+    --sk-kicker: var(--font-courier), "Courier Prime", "Courier New", ui-monospace, monospace;
+    --sk-sans: var(--font-geist-sans), Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* the variables the admin pages already read */
+    --admin-bg: var(--sk-page);
+    --admin-card-bg: var(--sk-paper-flat);
+    --admin-text: var(--sk-ink);
+    --admin-text-muted: var(--sk-mute);
+    --admin-border: var(--sk-line);
+    --admin-accent: var(--sk-ink-2);
+
+    font-family: var(--sk-sans);
+    background-color: var(--sk-page) !important;
+    background-image: radial-gradient(var(--sk-dot) 1.1px, transparent 1.3px) !important;
+    background-size: 22px 22px !important;
+    background-attachment: fixed !important;
+    color: var(--sk-ink);
+}
+
+.admin-skin.admin-skin.admin-dark-mode,
+.dark .admin-skin.admin-skin.admin-login {
+    --sk-ink: #e9eef2;
+    --sk-ink-2: #cfe0ec;
+    --sk-blue: #8fbbd8;
+    --sk-blue-2: #8fbbd8;
+    --sk-mute: #8d9eab;
+    --sk-line: rgba(255, 255, 255, 0.08);
+    --sk-rule: rgba(255, 255, 255, 0.14);
+    --sk-page: #0a0a0a;
+    --sk-dot: rgba(255, 255, 255, 0.08);
+    --sk-paper: linear-gradient(160deg, #171c21 0%, #12171b 60%, #0f1316 100%);
+    --sk-paper-flat: #14191d;
+    --sk-field: #0d1114;
+    --sk-cap: #050709;
+    --sk-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 0 0 1px rgba(255, 255, 255, 0.07),
+        0 18px 34px -18px rgba(0, 0, 0, 0.9);
+    --sk-btn-bg: #e9eef2;
+    --sk-btn-fg: #0d2a42;
+    --sk-btn-drop: #2b5675;
+    --sk-hover: rgba(143, 187, 216, 0.08);
+    --admin-bg: var(--sk-page);
+    --admin-card-bg: var(--sk-paper-flat);
+    --admin-text: var(--sk-ink);
+    --admin-text-muted: var(--sk-mute);
+    --admin-border: var(--sk-line);
+    --admin-accent: var(--sk-ink-2);
+}
+
+/* ---------- decoration the new look replaces ---------- */
+.admin-skin.admin-skin.admin-skin .bg-blob,
+.admin-skin.admin-skin.admin-skin .blob-1,
+.admin-skin.admin-skin.admin-skin .blob-2,
+.admin-skin.admin-skin.admin-skin .blob-3,
+.admin-skin.admin-skin.admin-skin .btn-shine {
+    display: none !important;
+}
+.admin-skin.admin-skin.admin-skin main,
+.admin-skin.admin-skin.admin-skin .projects-wrapper,
+.admin-skin.admin-skin.admin-skin .dashboard-wrapper,
+.admin-skin.admin-skin.admin-skin .cert-hub-wrapper {
+    background: transparent !important;
+}
+
+/* ---------- sidebar: a paper panel, the active item is a navy keycap ---------- */
+.admin-skin.admin-skin.admin-skin .sidebar-container {
+    background: var(--sk-paper) !important;
+    border-right: 1px dashed var(--sk-rule) !important;
+    box-shadow: 8px 0 30px -24px rgba(13, 42, 66, 0.35) !important;
+}
+.admin-skin.admin-skin.admin-skin .sidebar-header,
+.admin-skin.admin-skin.admin-skin .sidebar-footer {
+    border-color: var(--sk-line) !important;
+}
+.admin-skin.admin-skin.admin-skin .sidebar-header {
+    border-bottom-style: dashed !important;
+}
+.admin-skin.admin-skin.admin-skin .sidebar-footer {
+    border-top-style: dashed !important;
+}
+.admin-skin.admin-skin.admin-skin .admin-title {
+    color: var(--sk-ink) !important;
+    font-family: var(--sk-sans) !important;
+    letter-spacing: -0.02em !important;
+}
+.admin-skin.admin-skin.admin-skin .admin-subtitle {
+    font-family: var(--sk-kicker) !important;
+    color: var(--sk-blue) !important;
+    letter-spacing: 0.18em !important;
+    font-weight: 700 !important;
+}
+.admin-skin.admin-skin.admin-skin .collapse-toggle {
+    background: var(--sk-paper-flat) !important;
+    border: 1px solid var(--sk-rule) !important;
+    color: var(--sk-ink) !important;
+    box-shadow: 0 -2px 0 var(--sk-cap) inset, 0 4px 10px -6px rgba(13, 42, 66, 0.4) !important;
+}
+.admin-skin.admin-skin.admin-skin .nav-item {
+    color: var(--sk-ink) !important;
+    border-radius: 10px !important;
+    border: 1px solid transparent !important;
+    transition: background 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .nav-item:hover {
+    background: var(--sk-hover) !important;
+    transform: translateX(2px);
+}
+.admin-skin.admin-skin.admin-skin .nav-item .icon-wrapper,
+.admin-skin.admin-skin.admin-skin .nav-item:not(.active) .icon-wrapper {
+    color: var(--sk-blue) !important;
+    opacity: 1 !important;
+}
+.admin-skin.admin-skin.admin-skin .nav-item .nav-label {
+    color: var(--sk-ink) !important;
+    font-weight: 600 !important;
+}
+.admin-skin.admin-skin.admin-skin .nav-item.active {
+    background: var(--sk-btn-bg) !important;
+    border-color: var(--sk-btn-bg) !important;
+    box-shadow: 3px 3px 0 var(--sk-btn-drop) !important;
+    transform: none;
+}
+.admin-skin.admin-skin.admin-skin .nav-item.active .nav-label,
+.admin-skin.admin-skin.admin-skin .nav-item.active .icon-wrapper {
+    color: var(--sk-btn-fg) !important;
+}
+.admin-skin.admin-skin.admin-skin .theme-toggle-btn,
+.admin-skin.admin-skin.admin-skin .signout-btn {
+    background: var(--sk-paper-flat) !important;
+    color: var(--sk-ink) !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset, 0 6px 14px -10px rgba(13, 42, 66, 0.45) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .theme-toggle-btn:hover,
+.admin-skin.admin-skin.admin-skin .signout-btn:hover {
+    transform: translateY(-1px);
+}
+.admin-skin.admin-skin.admin-skin .signout-btn:hover {
+    color: #c0392b !important;
+}
+
+/* ---------- page headers: kicker chip, ink title, quiet subtitle ---------- */
+.admin-skin.admin-skin.admin-skin .header-badge,
+.admin-skin.admin-skin.admin-skin .section-badge {
+    font-family: var(--sk-kicker) !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.14em !important;
+    color: var(--sk-ink-2) !important;
+    background: transparent !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    padding: 0.42rem 0.95rem !important;
+}
+.admin-skin.admin-skin.admin-skin .header-badge::before {
+    content: "FILE:: ";
+    margin-right: 0.15em;
+    color: var(--sk-blue);
+}
+.admin-skin.admin-skin.admin-skin .header-badge svg {
+    display: none;
+}
+.admin-skin.admin-skin.admin-skin .page-title,
+.admin-skin.admin-skin.admin-skin .dashboard-title,
+.admin-skin.admin-skin.admin-skin .profile-title {
+    font-family: var(--sk-sans) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.04em !important;
+    color: var(--sk-ink) !important;
+    line-height: 1.02 !important;
+}
+.admin-skin.admin-skin.admin-skin .gradient-text {
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    -webkit-text-fill-color: var(--sk-blue) !important;
+    color: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .page-subtitle,
+.admin-skin.admin-skin.admin-skin .dashboard-subtitle {
+    color: var(--sk-mute) !important;
+}
+
+/* ---------- paper slips: every card / section / modal ---------- */
+.admin-skin.admin-skin.admin-skin .glass-section,
+.admin-skin.admin-skin.admin-skin .premium-card,
+.admin-skin.admin-skin.admin-skin .dashboard-card,
+.admin-skin.admin-skin.admin-skin .stats-card,
+.admin-skin.admin-skin.admin-skin .modal-card,
+.admin-skin.admin-skin.admin-skin .glass-modal,
+.admin-skin.admin-skin.admin-skin .premium-form-container,
+.admin-skin.admin-skin.admin-skin .snippet-card {
+    background: var(--sk-paper) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--sk-line) !important;
+    border-radius: 8px 20px 14px 8px !important;
+    box-shadow: var(--sk-shadow) !important;
+    color: var(--sk-ink) !important;
+}
+.admin-skin.admin-skin.admin-skin .modal-overlay {
+    background: rgba(8, 18, 28, 0.45) !important;
+    backdrop-filter: blur(4px) !important;
+}
+.admin-skin.admin-skin.admin-skin .section-header {
+    border-bottom: 1px dashed var(--sk-rule) !important;
+}
+/* the public site's big h2 rule leaks into these; bring them back to section size */
+.admin-skin.admin-skin.admin-skin .section-header h2,
+.admin-skin.admin-skin.admin-skin .section-title {
+    font-family: var(--sk-sans) !important;
+    font-size: 1.3rem !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--sk-ink) !important;
+    margin: 0 !important;
+}
+.admin-skin.admin-skin.admin-skin .section-title-box svg,
+.admin-skin.admin-skin.admin-skin .title-icon,
+.admin-skin.admin-skin.admin-skin .title-icon svg {
+    color: var(--sk-blue) !important;
+    stroke: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .item-count,
+.admin-skin.admin-skin.admin-skin .stat-pill,
+.admin-skin.admin-skin.admin-skin .lang-tag {
+    font-family: var(--sk-kicker) !important;
+    letter-spacing: 0.08em !important;
+}
+
+/* ---------- buttons: navy keycaps with the site's offset print shadow ---------- */
+.admin-skin.admin-skin.admin-skin .btn-premium-add,
+.admin-skin.admin-skin.admin-skin .btn-premium-save,
+.admin-skin.admin-skin.admin-skin .btn-add-item,
+.admin-skin.admin-skin.admin-skin .btn-download-all,
+.admin-skin.admin-skin.admin-skin .admin-login-btn {
+    background: var(--sk-btn-bg) !important;
+    color: var(--sk-btn-fg) !important;
+    border: 1px solid var(--sk-btn-bg) !important;
+    border-radius: 10px !important;
+    box-shadow: 3px 3px 0 var(--sk-btn-drop) !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .btn-premium-add:hover,
+.admin-skin.admin-skin.admin-skin .btn-premium-save:hover:not(:disabled),
+.admin-skin.admin-skin.admin-skin .btn-add-item:hover,
+.admin-skin.admin-skin.admin-skin .btn-download-all:hover:not(:disabled),
+.admin-skin.admin-skin.admin-skin .admin-login-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px) !important;
+    box-shadow: 4px 4px 0 var(--sk-btn-drop) !important;
+}
+.admin-skin.admin-skin.admin-skin .btn-premium-add:active,
+.admin-skin.admin-skin.admin-skin .btn-premium-save:active,
+.admin-skin.admin-skin.admin-skin .btn-add-item:active,
+.admin-skin.admin-skin.admin-skin .btn-download-all:active,
+.admin-skin.admin-skin.admin-skin .admin-login-btn:active {
+    transform: translate(2px, 2px) !important;
+    box-shadow: 1px 1px 0 var(--sk-btn-drop) !important;
+}
+.admin-skin.admin-skin.admin-skin .btn-premium-add *,
+.admin-skin.admin-skin.admin-skin .btn-premium-save *,
+.admin-skin.admin-skin.admin-skin .btn-add-item *,
+.admin-skin.admin-skin.admin-skin .btn-download-all * {
+    color: inherit !important;
+}
+/* a second action next to the main one stays paper */
+.admin-skin.admin-skin.admin-skin .btn-download-all {
+    background: var(--sk-paper-flat) !important;
+    color: var(--sk-ink) !important;
+    border-color: var(--sk-rule) !important;
+}
+.admin-skin.admin-skin.admin-skin .btn-premium-cancel {
+    background: var(--sk-paper-flat) !important;
+    color: var(--sk-ink) !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-btn,
+.admin-skin.admin-skin.admin-skin .mini-btn,
+.admin-skin.admin-skin.admin-skin .crop-icon-btn {
+    background: var(--sk-paper-flat) !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 10px !important;
+    color: var(--sk-ink-2) !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset, 0 3px 8px -5px rgba(13, 42, 66, 0.4) !important;
+    transition: transform 0.18s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-btn:hover,
+.admin-skin.admin-skin.admin-skin .mini-btn:hover {
+    transform: translateY(-2px) !important;
+    color: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-btn.delete,
+.admin-skin.admin-skin.admin-skin .mini-btn.delete {
+    color: #c0392b !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-btn.delete:hover {
+    background: rgba(192, 57, 43, 0.08) !important;
+    color: #c0392b !important;
+}
+
+/* ---------- forms: paper fields, Courier labels ---------- */
+.admin-skin.admin-skin.admin-skin .input-label,
+.admin-skin.admin-skin.admin-skin .form-group > label,
+.admin-skin.admin-skin.admin-skin .input-group > label {
+    font-family: var(--sk-kicker) !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em !important;
+    text-transform: uppercase !important;
+    color: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .input-label svg {
+    color: var(--sk-blue) !important;
+    stroke: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-input,
+.admin-skin.admin-skin.admin-skin .premium-textarea,
+.admin-skin.admin-skin.admin-skin .premium-form select,
+.admin-skin.admin-skin.admin-skin .premium-form textarea,
+.admin-skin.admin-skin.admin-skin .modal-form input,
+.admin-skin.admin-skin.admin-skin .modal-form textarea,
+.admin-skin.admin-skin.admin-skin .modal-form select {
+    background: var(--sk-field) !important;
+    color: var(--sk-ink) !important;
+    border: 1.5px solid var(--sk-rule) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 2px 0 rgba(13, 42, 66, 0.04) inset !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-input::placeholder,
+.admin-skin.admin-skin.admin-skin .premium-textarea::placeholder {
+    color: var(--sk-mute) !important;
+    opacity: 0.6 !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-input:focus,
+.admin-skin.admin-skin.admin-skin .premium-textarea:focus,
+.admin-skin.admin-skin.admin-skin .premium-form select:focus,
+.admin-skin.admin-skin.admin-skin .premium-form textarea:focus,
+.admin-skin.admin-skin.admin-skin .modal-form input:focus,
+.admin-skin.admin-skin.admin-skin .modal-form textarea:focus {
+    outline: none !important;
+    border-color: var(--sk-ink-2) !important;
+    box-shadow: 0 0 0 3px rgba(58, 153, 201, 0.2) !important;
+}
+.admin-skin.admin-skin.admin-skin .helper-text,
+.admin-skin.admin-skin.admin-skin .form-error-msg {
+    font-size: 0.82rem !important;
+}
+.admin-skin.admin-skin.admin-skin .helper-text {
+    color: var(--sk-mute) !important;
+}
+.admin-skin.admin-skin.admin-skin .form-actions-bar {
+    background: var(--sk-paper) !important;
+    border: 1px solid var(--sk-line) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--sk-shadow) !important;
+    backdrop-filter: none !important;
+}
+.admin-skin.admin-skin.admin-skin .form-section {
+    border-color: var(--sk-line) !important;
+}
+
+/* ---------- tables: ledger rows ---------- */
+.admin-skin.admin-skin.admin-skin .premium-table th {
+    font-family: var(--sk-kicker) !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.14em !important;
+    color: var(--sk-blue) !important;
+    background: transparent !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-table tr td {
+    background: var(--sk-paper-flat) !important;
+    border-top: 1px solid var(--sk-line) !important;
+    border-bottom: 1px solid var(--sk-line) !important;
+    color: var(--sk-ink) !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-table tr td:first-child {
+    border-left: 1px solid var(--sk-line) !important;
+    border-radius: 10px 0 0 10px !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-table tr td:last-child {
+    border-right: 1px solid var(--sk-line) !important;
+    border-radius: 0 10px 10px 0 !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-table tr:hover td {
+    background: var(--sk-hover) !important;
+    transform: none !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-table .empty-cell,
+.admin-skin.admin-skin.admin-skin .premium-table tr td.empty-cell {
+    background: transparent !important;
+    border: 0 !important;
+}
+.admin-skin.admin-skin.admin-skin .cell-title,
+.admin-skin.admin-skin.admin-skin .cell-primary {
+    color: var(--sk-ink) !important;
+    font-weight: 700 !important;
+}
+.admin-skin.admin-skin.admin-skin .cell-date {
+    font-family: var(--sk-kicker) !important;
+    color: var(--sk-mute) !important;
+}
+
+/* ---------- tabs ---------- */
+.admin-skin.admin-skin.admin-skin .tabs-nav {
+    background: var(--sk-paper-flat) !important;
+    border: 1px solid var(--sk-line) !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset !important;
+    border-radius: 12px !important;
+}
+.admin-skin.admin-skin.admin-skin .tab-indicator {
+    background: var(--sk-ink) !important;
+}
+
+/* ---------- dashboard: index cards, numbered like the site's files ---------- */
+.admin-skin.admin-skin.admin-skin .cards-grid {
+    counter-reset: skcard;
+}
+.admin-skin.admin-skin.admin-skin .card-outer {
+    counter-increment: skcard;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+.admin-skin.admin-skin.admin-skin .card-inner {
+    background: var(--sk-paper) !important;
+    border: 1px solid var(--sk-line) !important;
+    border-radius: 8px 20px 14px 8px !important;
+    box-shadow: var(--sk-shadow) !important;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .card-link:hover .card-inner {
+    transform: translateY(-4px) rotate(-0.4deg) !important;
+}
+.admin-skin.admin-skin.admin-skin .card-header {
+    position: relative;
+    border-bottom: 1px dashed var(--sk-rule) !important;
+}
+.admin-skin.admin-skin.admin-skin .card-header::after {
+    content: "N°" counter(skcard, decimal-leading-zero);
+    position: absolute;
+    right: 0;
+    top: 0;
+    font-family: var(--sk-kicker);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--sk-blue);
+}
+.admin-skin.admin-skin.admin-skin .status-dot {
+    display: none !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-box {
+    background: var(--sk-paper-flat) !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset, 0 4px 10px -7px rgba(13, 42, 66, 0.45) !important;
+}
+.admin-skin.admin-skin.admin-skin .icon-box svg,
+.admin-skin.admin-skin.admin-skin .card-link:hover svg[color] {
+    color: var(--sk-ink-2) !important;
+    stroke: var(--sk-ink-2) !important;
+}
+.admin-skin.admin-skin.admin-skin .card-title {
+    color: var(--sk-ink) !important;
+    letter-spacing: -0.02em !important;
+}
+.admin-skin.admin-skin.admin-skin .card-description {
+    color: var(--sk-mute) !important;
+}
+.admin-skin.admin-skin.admin-skin .arrow-icon {
+    color: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .card-btn {
+    font-family: var(--sk-kicker) !important;
+    letter-spacing: 0.12em !important;
+    background: transparent !important;
+    color: var(--sk-ink-2) !important;
+    border: 1px solid var(--sk-rule) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    transition: background 0.25s ease, color 0.25s ease !important;
+}
+.admin-skin.admin-skin.admin-skin .card-link:hover .card-btn {
+    background: var(--sk-btn-bg) !important;
+    border-color: var(--sk-btn-bg) !important;
+    color: var(--sk-btn-fg) !important;
+}
+
+/* ---------- empty + loading ---------- */
+.admin-skin.admin-skin.admin-skin .empty-content,
+.admin-skin.admin-skin.admin-skin .empty-state {
+    color: var(--sk-mute) !important;
+}
+.admin-skin.admin-skin.admin-skin .spinner,
+.admin-skin.admin-skin.admin-skin .loading-spinner {
+    border-top-color: var(--sk-ink) !important;
+}
+
+/* ---------- dark mode: the pages hard-code light colours in places ---------- */
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .glass-section,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .premium-card,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .dashboard-card {
+    background: var(--sk-paper) !important;
+    border-color: var(--sk-line) !important;
+}
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .premium-table tr td {
+    background: #121619 !important;
+}
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .premium-table tr:hover td {
+    background: #182027 !important;
+}
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .icon-btn.delete,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .signout-btn:hover {
+    color: #ff8a7a !important;
+}
+
+/* ---------- the other card and field styles the pages use ---------- */
+.admin-skin.admin-skin.admin-skin .stats-card,
+.admin-skin.admin-skin.admin-skin .item-card,
+.admin-skin.admin-skin.admin-skin .cert-card,
+.admin-skin.admin-skin.admin-skin .hobby-item,
+.admin-skin.admin-skin.admin-skin .skill-card,
+.admin-skin.admin-skin.admin-skin .form-outer,
+.admin-skin.admin-skin.admin-skin .form-inner {
+    background: var(--sk-paper) !important;
+    border: 1px solid var(--sk-line) !important;
+    box-shadow: var(--sk-shadow) !important;
+    backdrop-filter: none !important;
+}
+.admin-skin.admin-skin.admin-skin .stats-card label,
+.admin-skin.admin-skin.admin-skin .data-group label,
+.admin-skin.admin-skin.admin-skin .form-label {
+    font-family: var(--sk-kicker) !important;
+    letter-spacing: 0.12em !important;
+    color: var(--sk-blue) !important;
+}
+.admin-skin.admin-skin.admin-skin .section-header,
+.admin-skin.admin-skin.admin-skin .premium-table,
+.admin-skin.admin-skin.admin-skin table thead tr,
+.admin-skin.admin-skin.admin-skin th {
+    background: transparent !important;
+}
+.admin-skin.admin-skin.admin-skin .date-badge {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--sk-mute) !important;
+    font-family: var(--sk-kicker) !important;
+}
+.admin-skin.admin-skin.admin-skin .premium-tag {
+    background: transparent !important;
+    border: 1px solid var(--sk-rule) !important;
+    color: var(--sk-ink-2) !important;
+    font-family: var(--sk-kicker) !important;
+}
+.admin-skin.admin-skin.admin-skin .btn-secondary {
+    background: var(--sk-paper-flat) !important;
+    color: var(--sk-ink) !important;
+    border: 1px solid var(--sk-rule) !important;
+    box-shadow: 0 -3px 0 var(--sk-cap) inset !important;
+}
+/* plain fields anywhere in the admin (forms that don't use premium-input) */
+.admin-dark-mode.admin-skin.admin-skin.admin-skin input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.admin-dark-mode.admin-skin.admin-skin.admin-skin textarea,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin select {
+    background: var(--sk-field) !important;
+    color: var(--sk-ink) !important;
+    border-color: var(--sk-rule) !important;
+}
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .cell-secondary,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .cell-subtitle,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .bio-text,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .cell-sub,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .card-sub,
+.admin-dark-mode.admin-skin.admin-skin.admin-skin .cell-date {
+    color: var(--sk-mute) !important;
+    background: transparent !important;
+}
