@@ -799,7 +799,8 @@ export default function ProjectsStack() {
 
             <style jsx>{`
                 /* ---------- the main image as an open folder (see FolderImage) ---------- */
-                .pst-stage.is-folder .pst-bub,
+                /* only the main image loses the bubble's rounding; the logo tiles keep theirs */
+                .pst-stage.is-folder .pst-img .pst-bub,
                 .pst-stage.is-folder .pst-img:hover .pst-bub {
                     border-radius: 0;
                     transform: none;
