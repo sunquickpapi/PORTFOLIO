@@ -959,8 +959,29 @@ export default function ProjectsStack() {
                 :global(.dark) .pst-stage :global(.pf) {
                     filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.6));
                 }
-                :global(.dark) .pst-stage :global(.pf .pf-tint) {
-                    background: linear-gradient(180deg, rgba(232, 238, 243, 0.16) 0%, rgba(232, 238, 243, 0.7) 55%, rgba(232, 238, 243, 0.94) 100%);
+                /* the pocket goes smoky at the top (no milky haze on the dark page) and settles into a dimmed paper */
+                :global(:root.dark) .pst-stage :global(.pf .pf-tint) {
+                    background: linear-gradient(
+                        180deg,
+                        rgba(12, 17, 22, 0.34) 0%,
+                        rgba(120, 136, 149, 0.5) 42%,
+                        rgba(182, 194, 204, 0.88) 74%,
+                        rgba(196, 207, 215, 0.95) 100%
+                    );
+                }
+                :global(:root.dark) .pst-stage :global(.pf .pf-rim path) {
+                    stroke: rgba(255, 255, 255, 0.42);
+                }
+                :global(:root.dark) .pst-stage :global(.pf .pf-sub) {
+                    color: #3f5465;
+                }
+                :global(:root.dark) .pst-stage :global(.pf-sheet) {
+                    filter: brightness(0.92);
+                    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 14px 26px -12px rgba(0, 0, 0, 0.75);
+                }
+                :global(:root.dark) .pst-stage :global(.pf-chip) {
+                    background: linear-gradient(180deg, #d3dae0, #b9c3cb);
+                    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.28), 0 4px 10px -4px rgba(0, 0, 0, 0.65);
                 }
 
                 /* fills the screen; the showcase sits in the middle (top padding clears the nav bar) */
@@ -1289,6 +1310,34 @@ export default function ProjectsStack() {
                 :global(:root.dark) .pst-text :global(.pst-view) {
                     background: rgba(159, 216, 242, 0.14);
                     color: #e9f4fa;
+                }
+
+                /* dark mode: tiles and tech chips stay paper objects, just dimmer, with deeper shadows */
+                :global(:root.dark) .pst-tile-face {
+                    background: linear-gradient(160deg, #d9e1e7 0%, #c6d0d8 100%);
+                    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28), 0 5px 0 #8f9daa, 0 6px 0 rgba(0, 0, 0, 0.35),
+                        0 26px 38px -18px rgba(0, 0, 0, 0.8);
+                }
+                :global(:root.dark) .pst-logo-frame {
+                    background: #e6ebef;
+                }
+                :global(:root.dark) .pst-tile img {
+                    filter: brightness(0.93);
+                }
+                :global(:root.dark) .pst-bub::before {
+                    border-color: rgba(255, 255, 255, 0.38);
+                    background: rgba(255, 255, 255, 0.06);
+                    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 18px 34px -18px rgba(0, 0, 0, 0.7);
+                }
+                :global(:root.dark) .pst-clip {
+                    background: #26303a;
+                }
+                :global(:root.dark) .pst-chip :global(.pst-chip-face) {
+                    background: linear-gradient(160deg, #dce3e9 0%, #c8d2da 100%);
+                    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28), 0 3px 0 #8f9daa, 0 12px 18px -10px rgba(0, 0, 0, 0.75);
+                }
+                :global(:root.dark) .pst-chip:hover :global(.pst-chip-face) {
+                    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28), 0 4px 0 #8f9daa, 0 18px 24px -12px rgba(0, 0, 0, 0.8);
                 }
 
                 @media (prefers-reduced-motion: reduce) {
