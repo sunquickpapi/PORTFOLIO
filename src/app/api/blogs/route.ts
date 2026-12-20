@@ -20,9 +20,14 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+    // a new post always starts at 0 views and 0 likes; visitors count them from there
+    const fields = { ...(body || {}) };
+    delete fields.view_count;
+    delete fields.like_count;
+    delete fields.reset_counts;
     const { data, error } = await supabase
         .from("blogs")
-        .insert([body])
+        .insert([fields])
         .select();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

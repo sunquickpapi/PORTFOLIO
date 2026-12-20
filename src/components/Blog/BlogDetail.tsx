@@ -119,7 +119,11 @@ function parse(content: string): Block[] {
     return out;
 }
 
-const likedKey = (id: string) => `blog-liked:${id}`;
+// v2: likes are now counted on the server; likes saved by the old browser-only version are ignored
+const likedKey = (id: string) => `blog-liked-v2:${id}`;
+const viewedKey = (id: string) => `blog-viewed:${id}`;
+const VIEW_EVERY_MS = 24 * 60 * 60 * 1000; // a browser counts as a new view at most once a day
+const viewSent = new Set<string>(); // guards against the effect running twice in one page load
 
 /* ───────────── page ───────────── */
 
@@ -138,7 +142,9 @@ export default function BlogDetail({ blog }: BlogDetailProps) {
             return false;
         }
     });
-    const [likes, setLikes] = useState(() => (blog?.like_count || 0) + (liked ? 1 : 0));
+    const [likes, setLikes] = useState(() => blog?.like_count || 0);
+    const [views, setViews] = useState(() => blog?.view_count || 0);
+    const likeBusy = useRef(false);
     const [copied, setCopied] = useState(false);
     const [progress, setProgress] = useState(0);
     const [active, setActive] = useState("");
@@ -150,6 +156,28 @@ export default function BlogDetail({ blog }: BlogDetailProps) {
     const heads = blocks.filter((b): b is Extract<Block, { kind: "h" }> => b.kind === "h");
     const tags = tagsOf(blog);
     const minutes = blog.reading_time_minutes || blog.read_minute || Math.max(1, Math.round((blog.content || "").split(/\s+/).length / 220));
+
+    // count this visit (once a day per browser); the server ignores bots and the signed-in owner
+    useEffect(() => {
+        let last = 0;
+        try {
+            last = Number(localStorage.getItem(viewedKey(blog.id)) || 0);
+        } catch {}
+        if (Date.now() - last < VIEW_EVERY_MS || viewSent.has(blog.id)) return;
+        viewSent.add(blog.id);
+        fetch(`/api/blogs/${blog.id}/view`, { method: "POST" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+                if (!d) return;
+                if (typeof d.view_count === "number") setViews(d.view_count);
+                if (d.counted) {
+                    try {
+                        localStorage.setItem(viewedKey(blog.id), String(Date.now()));
+                    } catch {}
+                }
+            })
+            .catch(() => {});
+    }, [blog.id]);
 
     // the other posts, for previous / next
     useEffect(() => {
@@ -183,14 +211,33 @@ export default function BlogDetail({ blog }: BlogDetailProps) {
         };
     }, [heads]);
 
-    const toggleLike = () => {
+    // like / unlike: shown at once, then saved; the server's count replaces the guess
+    const toggleLike = async () => {
+        if (likeBusy.current) return;
+        likeBusy.current = true;
         const next = !liked;
         setLiked(next);
-        setLikes((n) => n + (next ? 1 : -1));
+        setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
         try {
-            if (next) localStorage.setItem(likedKey(blog.id), "1");
-            else localStorage.removeItem(likedKey(blog.id));
-        } catch {}
+            const r = await fetch(`/api/blogs/${blog.id}/like`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ liked: next }),
+            });
+            if (!r.ok) throw new Error("like failed");
+            const d = await r.json();
+            if (typeof d.like_count === "number") setLikes(d.like_count);
+            try {
+                if (next) localStorage.setItem(likedKey(blog.id), "1");
+                else localStorage.removeItem(likedKey(blog.id));
+            } catch {}
+        } catch {
+            // put it back if it didn't save
+            setLiked(!next);
+            setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+        } finally {
+            likeBusy.current = false;
+        }
     };
 
     const copyLink = async () => {
@@ -272,7 +319,7 @@ export default function BlogDetail({ blog }: BlogDetailProps) {
                             </span>
                             <span className={`bd-stats ${courier.className}`}>
                                 <span>
-                                    <Eye size={14} strokeWidth={2.4} /> {blog.view_count || 0} VIEWS
+                                    <Eye size={14} strokeWidth={2.4} /> {views} VIEWS
                                 </span>
                                 <span>
                                     <Heart size={14} strokeWidth={2.4} fill={liked ? "currentColor" : "none"} /> {likes}

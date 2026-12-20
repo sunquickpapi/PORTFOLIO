@@ -29,9 +29,17 @@ export async function PUT(
 
     const { id } = await params;
     const body = await req.json();
+    // views and likes are counted live by visitors, so saving a post never overwrites them;
+    // the admin can only reset both to zero, on purpose
+    const update = { ...(body || {}) };
+    const reset = update.reset_counts === true;
+    delete update.reset_counts;
+    delete update.view_count;
+    delete update.like_count;
+    if (reset) Object.assign(update, { view_count: 0, like_count: 0 });
     const { data, error } = await supabase
         .from("blogs")
-        .update(body)
+        .update(update)
         .eq("id", id)
         .select();
 

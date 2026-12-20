@@ -62,6 +62,25 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         }
     };
 
+    // views and likes are counted live by visitors; the admin can only reset them to zero
+    const [resetting, setResetting] = useState(false);
+    const resetCounts = async () => {
+        if (!blogId) return;
+        if (!window.confirm("Reset this post's views and likes to 0? This can't be undone.")) return;
+        setResetting(true);
+        try {
+            const res = await fetch(`/api/blogs/${blogId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reset_counts: true }),
+            });
+            if (res.ok) setFormData((prev) => ({ ...prev, view_count: 0, like_count: 0 }));
+            else alert("Couldn't reset the counts. Please try again.");
+        } finally {
+            setResetting(false);
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -211,25 +230,19 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                                 <label className="input-label">
                                     <Eye size={16} /> Views
                                 </label>
-                                <input
-                                    name="view_count"
-                                    type="number"
-                                    className="premium-input"
-                                    value={formData.view_count ?? 0}
-                                    onChange={handleChange}
-                                />
+                                <div className="premium-input live-count" aria-live="polite">
+                                    {formData.view_count ?? 0}
+                                    <span className="live-tag">LIVE</span>
+                                </div>
                             </div>
                             <div className="input-group">
                                 <label className="input-label">
                                     <Heart size={16} /> Likes
                                 </label>
-                                <input
-                                    name="like_count"
-                                    type="number"
-                                    className="premium-input"
-                                    value={formData.like_count ?? 0}
-                                    onChange={handleChange}
-                                />
+                                <div className="premium-input live-count" aria-live="polite">
+                                    {formData.like_count ?? 0}
+                                    <span className="live-tag">LIVE</span>
+                                </div>
                             </div>
                             <div className="input-group">
                                 <label className="input-label">
@@ -256,6 +269,15 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                                 />
                             </div>
                         </div>
+
+                        <p className="live-note md:col-span-2">
+                            Views and likes are counted automatically from visitors (one view per reader per day, one like per reader). Saving the post never changes them.
+                            {blogId && (
+                                <button type="button" className="live-reset" onClick={resetCounts} disabled={resetting}>
+                                    {resetting ? "Resetting…" : "Reset to 0"}
+                                </button>
+                            )}
+                        </p>
 
                         <div className="input-group md:col-span-2">
                             <label className="input-label">
@@ -492,6 +514,53 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                 }
 
                 @keyframes spin { to { transform: rotate(360deg); } }
+            
+                /* live counters (read-only) */
+                .live-count {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    font-weight: 700;
+                    cursor: default;
+                    opacity: 0.95;
+                }
+                .live-tag {
+                    padding: 2px 8px;
+                    border-radius: 999px;
+                    border: 1px solid rgba(47, 143, 91, 0.35);
+                    color: #2f8f5b;
+                    font-size: 10px;
+                    font-weight: 800;
+                    letter-spacing: 0.14em;
+                }
+                .live-note {
+                    margin: -6px 0 0;
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 8px 14px;
+                    font-size: 0.85rem;
+                    line-height: 1.5;
+                    color: var(--admin-text-muted, #5b7184);
+                }
+                .live-reset {
+                    padding: 5px 12px;
+                    border-radius: 999px;
+                    border: 1px solid rgba(192, 57, 43, 0.4);
+                    background: transparent;
+                    color: #c0392b;
+                    font-size: 0.8rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+                .live-reset:hover:not(:disabled) {
+                    background: rgba(192, 57, 43, 0.08);
+                }
+                .live-reset:disabled {
+                    opacity: 0.6;
+                    cursor: wait;
+                }
             `}</style>
         </div>
     );
