@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Courier_Prime } from "next/font/google";
 import { Mail, ChevronUp, FileText, Github, Linkedin, Instagram, ArrowUpRight } from "lucide-react";
@@ -8,8 +9,57 @@ import { Mail, ChevronUp, FileText, Github, Linkedin, Instagram, ArrowUpRight } 
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-courier" });
 
 /* The site's last "file": a paper slip that closes the index after the postcard (N°06). */
+/** How many people have the site open right now, via Supabase Realtime Presence.
+ *  Each browser joins one shared channel and leaves when its tab closes; nothing is stored.
+ *  null until connected (the chip stays hidden if Realtime can't be reached). */
+function useOnlineCount() {
+    const [online, setOnline] = useState<number | null>(null);
+
+    useEffect(() => {
+        let channel: RealtimeChannel | null = null;
+        let cancelled = false;
+        let client: { removeChannel: (c: RealtimeChannel) => unknown } | null = null;
+
+        // one id per browser, so several tabs from the same person count once
+        let id = "";
+        try {
+            id = localStorage.getItem("fvl-visitor-id") || "";
+            if (!id) {
+                id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+                localStorage.setItem("fvl-visitor-id", id);
+            }
+        } catch {
+            id = Math.random().toString(36).slice(2);
+        }
+
+        // loaded on demand so the Supabase client stays out of the page's first download
+        import("@/lib/supabase")
+            .then(({ supabase }) => {
+                if (cancelled) return;
+                client = supabase;
+                const ch = supabase.channel("site-presence", { config: { presence: { key: id } } });
+                channel = ch;
+                ch.on("presence", { event: "sync" }, () => {
+                    setOnline(Math.max(1, Object.keys(ch.presenceState()).length));
+                }).subscribe((status) => {
+                    if (status === "SUBSCRIBED") ch.track({ since: Date.now() });
+                    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnline(null);
+                });
+            })
+            .catch(() => setOnline(null)); // Supabase not configured: just hide the chip
+
+        return () => {
+            cancelled = true;
+            if (channel && client) client.removeChannel(channel);
+        };
+    }, []);
+
+    return online;
+}
+
 export default function Footer() {
     const [profile, setProfile] = useState<any>(null);
+    const online = useOnlineCount();
 
     useEffect(() => {
         fetch("/api/profile")
@@ -136,9 +186,12 @@ export default function Footer() {
 
                         <div className="ft-bottom">
                             <div className="ft-meta">
-                                <span className="ft-chip ft-live">
-                                    <span className="ft-dot" />1 visitor online
-                                </span>
+                                {online !== null && (
+                                    <span className="ft-chip ft-live" aria-live="polite">
+                                        <span className="ft-dot" />
+                                        {online} {online === 1 ? "visitor" : "visitors"} online
+                                    </span>
+                                )}
                                 {["Next.js", "React", "TypeScript", "Supabase"].map(tech => (
                                     <span key={tech} className="ft-chip">{tech}</span>
                                 ))}
