@@ -115,14 +115,14 @@ export default function AdminDashboard() {
                 .dashboard-wrapper {
                     animation: fadeIn 0.8s ease-out;
                     padding: 2rem 1rem;
-                    height: 100%;
+                    min-height: 100%;
                     width: 100%;
-                    max-height: calc(100vh - 120px);
                     display: flex;
                     flex-direction: column;
                     align-items: center;
                     position: relative;
-                    overflow: hidden;
+                    /* clip the glow blobs sideways only; the page grows and scrolls with its cards */
+                    overflow-x: clip;
                 }
 
                 /* Hide scrollbar for Chrome, Safari and Opera */
