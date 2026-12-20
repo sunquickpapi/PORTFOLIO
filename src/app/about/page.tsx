@@ -1210,6 +1210,9 @@ const STYLES = `
 :root.dark .ab-cta::before { border-color: rgba(255, 255, 255, 0.1); }
 :root.dark .ab-btn { background: #14191d; color: #e9eef2; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
 :root.dark .ab-btn:hover { background: #e9eef2; color: #0d2a42; }
+/* the filled button stays filled: light ink with navy text */
+:root.dark .ab-btn.is-dark { background: var(--ink); color: #0d2a42; box-shadow: none; }
+:root.dark .ab-btn.is-small:hover { background: var(--ink); }
 :root.dark .ab-chip {
     background: #1a2026;
     color: #e9eef2;
