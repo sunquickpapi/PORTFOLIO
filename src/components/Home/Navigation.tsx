@@ -8,7 +8,7 @@ import { isPageReady, onPageReady } from "@/lib/pageReady";
 
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["700"], display: "swap" });
 
-/** Liquid fill in the nav bar while the home page content loads (eases toward 90%, then 100% on ready). */
+/** Loading progress for the nav bar while the home page content loads (eases toward 90%, then 100% on ready). */
 function useLoadProgress() {
     const [p, setP] = useState(0);
     const [phase, setPhase] = useState<"run" | "done" | "gone">("run");
@@ -365,8 +365,9 @@ export default function Navigation() {
             <nav className={`dock-wrapper ${atTop ? "is-expanded" : ""}`}>
                 <div className={`dock ${load.phase === "run" ? "is-loading" : ""}`}>
                     {load.phase !== "gone" && (
+                        /* loading: the bar is a paper slip "opening the file", an airmail stripe fills along its foot */
                         <div
-                            className={`dock-liquid ${load.phase === "done" ? "is-done" : ""}`}
+                            className={`dock-load ${load.phase === "done" ? "is-done" : ""}`}
                             style={{ "--p": load.p } as React.CSSProperties}
                             role="progressbar"
                             aria-label="Loading"
@@ -374,10 +375,17 @@ export default function Navigation() {
                             aria-valuemax={100}
                             aria-valuenow={Math.round(load.p)}
                         >
-                            <span className="dock-liquid-fill">
-                                <span className="dock-liquid-wave" />
+                            <span className={`dock-load-k ${courier.className}`}>
+                                FILE:: N°00 <i>·</i> {load.phase === "done" ? "READY" : "OPENING"}
+                                <span className="dock-load-caret" aria-hidden="true" />
                             </span>
-                            <span className={`dock-liquid-num ${courier.className}`}>{String(Math.round(load.p)).padStart(2, "0")}</span>
+                            <span className={`dock-load-num ${courier.className}`}>
+                                {String(Math.round(load.p)).padStart(2, "0")}
+                                <small>%</small>
+                            </span>
+                            <span className="dock-load-track" aria-hidden="true">
+                                <span className="dock-load-fill" />
+                            </span>
                         </div>
                     )}
                     {/* Logo */}
