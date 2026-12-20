@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, use } from "react";
+import ReadingNow from "@/components/ReadingNow";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Courier_Prime } from "next/font/google";
@@ -76,5 +77,10 @@ export default function BlogArticlePage({ params }: { params: Promise<{ id: stri
         );
     }
 
-    return <BlogDetail blog={blog} />;
+    return (
+        <>
+            <BlogDetail blog={blog} />
+            <ReadingNow />
+        </>
+    );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Github, Instagram, Linkedin } from "lucide-react";
 import { Courier_Prime } from "next/font/google";
 import FileLink from "./FileLink";
+import { useLivePresence } from "@/lib/livePresence";
 
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 
@@ -80,6 +81,8 @@ export default function Contact() {
     const [profile, setProfile] = useState<Profile | null>(null);
     const [time, setTime] = useState("");
     const [available, setAvailable] = useState(false);
+    // live: true while Naufal has the admin open somewhere
+    const ownerOnline = useLivePresence().people.some((p) => p.role === "owner");
 
     useEffect(() => {
         fetch("/api/profile")
@@ -118,7 +121,15 @@ export default function Contact() {
                 <div className="pc-card">
                     {/* LEFT: the message side */}
                     <div className="pc-left">
-                        <span className={`pc-k ${courier.className}`}>POSTCARD:: N°06</span>
+                        <div className="pc-k-row">
+                            <span className={`pc-k ${courier.className}`}>POSTCARD:: N°06</span>
+                            {ownerOnline && (
+                                <span className={`pc-online ${courier.className}`} title="Naufal has the site's admin open right now">
+                                    <span className="pc-online-dot" />
+                                    NAUFAL IS ONLINE · REPLIES FAST
+                                </span>
+                            )}
+                        </div>
                         <h3 className="pc-hello">Say hello.</h3>
                         <p className={`pc-note ${courier.className}`}>Write anytime, I usually reply within a day.</p>
 
@@ -217,6 +228,52 @@ export default function Contact() {
                     border-left: 2px dashed rgba(27, 79, 114, 0.22);
                 }
 
+                .pc-k-row {
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 8px 12px;
+                }
+                /* shown live while Naufal is signed into the admin */
+                .pc-online {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    padding: 4px 10px 4px 8px;
+                    border-radius: 999px;
+                    border: 1px solid rgba(47, 143, 91, 0.35);
+                    background: rgba(47, 143, 91, 0.07);
+                    color: #2f8f5b;
+                    font-size: 10.5px;
+                    font-weight: 700;
+                    letter-spacing: 0.1em;
+                    animation: pc-online-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+                }
+                .pc-online-dot {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 50%;
+                    background: currentColor;
+                    box-shadow: 0 0 0 3px rgba(47, 143, 91, 0.18);
+                    animation: pc-online-pulse 2.4s ease-in-out infinite;
+                }
+                @keyframes pc-online-pulse {
+                    50% {
+                        box-shadow: 0 0 0 5px rgba(47, 143, 91, 0.05);
+                    }
+                }
+                @keyframes pc-online-in {
+                    from {
+                        opacity: 0;
+                        transform: translateY(4px);
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .pc-online,
+                    .pc-online-dot {
+                        animation: none;
+                    }
+                }
                 .pc-k {
                     font-size: 11px;
                     font-weight: 700;

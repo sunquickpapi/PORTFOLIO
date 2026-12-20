@@ -8,6 +8,7 @@ import Testimonials from "@/components/Home/Testimonials";
 import Blog from "@/components/Home/Blog";
 import Contact from "@/components/Home/Contact";
 import Footer from "@/components/Home/Footer";
+import LiveCursors from "@/components/Home/LiveCursors";
 
 export default function Home() {
   return (
@@ -22,6 +23,7 @@ export default function Home() {
 
       <Contact />
       <Footer />
+      <LiveCursors />
     </main>
   );
 }

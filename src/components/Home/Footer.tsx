@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { RealtimeChannel } from "@supabase/supabase-js";
+import { useLivePresence, visitorsOnly, whereLabel } from "@/lib/livePresence";
 import Link from "next/link";
 import { Courier_Prime } from "next/font/google";
 import { Mail, ChevronUp, FileText, Github, Linkedin, Instagram, ArrowUpRight } from "lucide-react";
@@ -9,57 +9,23 @@ import { Mail, ChevronUp, FileText, Github, Linkedin, Instagram, ArrowUpRight } 
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap", variable: "--font-courier" });
 
 /* The site's last "file": a paper slip that closes the index after the postcard (N°06). */
-/** How many people have the site open right now, via Supabase Realtime Presence.
- *  Each browser joins one shared channel and leaves when its tab closes; nothing is stored.
- *  null until connected (the chip stays hidden if Realtime can't be reached). */
-function useOnlineCount() {
-    const [online, setOnline] = useState<number | null>(null);
-
-    useEffect(() => {
-        let channel: RealtimeChannel | null = null;
-        let cancelled = false;
-        let client: { removeChannel: (c: RealtimeChannel) => unknown } | null = null;
-
-        // one id per browser, so several tabs from the same person count once
-        let id = "";
-        try {
-            id = localStorage.getItem("fvl-visitor-id") || "";
-            if (!id) {
-                id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
-                localStorage.setItem("fvl-visitor-id", id);
-            }
-        } catch {
-            id = Math.random().toString(36).slice(2);
-        }
-
-        // loaded on demand so the Supabase client stays out of the page's first download
-        import("@/lib/supabase")
-            .then(({ supabase }) => {
-                if (cancelled) return;
-                client = supabase;
-                const ch = supabase.channel("site-presence", { config: { presence: { key: id } } });
-                channel = ch;
-                ch.on("presence", { event: "sync" }, () => {
-                    setOnline(Math.max(1, Object.keys(ch.presenceState()).length));
-                }).subscribe((status) => {
-                    if (status === "SUBSCRIBED") ch.track({ since: Date.now() });
-                    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnline(null);
-                });
-            })
-            .catch(() => setOnline(null)); // Supabase not configured: just hide the chip
-
-        return () => {
-            cancelled = true;
-            if (channel && client) client.removeChannel(channel);
-        };
-    }, []);
-
-    return online;
-}
-
 export default function Footer() {
     const [profile, setProfile] = useState<any>(null);
-    const online = useOnlineCount();
+    const live = useLivePresence();
+    const visitors = visitorsOnly(live.people);
+    const online = live.connected ? Math.max(1, visitors.length) : null;
+    // where people are right now, busiest first: "2 on Projects · 1 on Journal"
+    const where = Object.entries(
+        visitors.reduce<Record<string, number>>((acc, p) => {
+            const w = whereLabel(p);
+            acc[w] = (acc[w] || 0) + 1;
+            return acc;
+        }, {})
+    )
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([w, n]) => `${n} on ${w}`)
+        .join(" · ");
 
     useEffect(() => {
         fetch("/api/profile")
@@ -84,7 +50,7 @@ export default function Footer() {
     ];
 
     return (
-        <footer className={`ft ${courier.variable}`}>
+        <footer id="site-footer" className={`ft ${courier.variable}`}>
             <div className="ft-wrap">
                 <div className="ft-file">
                     <span className="ft-page" aria-hidden="true" />
@@ -192,6 +158,7 @@ export default function Footer() {
                                         {online} {online === 1 ? "visitor" : "visitors"} online
                                     </span>
                                 )}
+                                {online !== null && where && <span className="ft-where">{where}</span>}
                                 {["Next.js", "React", "TypeScript", "Supabase"].map(tech => (
                                     <span key={tech} className="ft-chip">{tech}</span>
                                 ))}
@@ -473,6 +440,14 @@ export default function Footer() {
                     50% {
                         box-shadow: 0 0 0 5px rgba(47, 143, 91, 0.06);
                     }
+                }
+                .ft-where {
+                    font-family: var(--kicker);
+                    font-size: 11.5px;
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    color: var(--mute);
+                    margin-right: 6px;
                 }
                 .ft :global(.ft-admin) {
                     color: var(--ink);

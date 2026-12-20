@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LiveVisitorsPanel from "@/components/Admin/LiveVisitorsPanel";
 import {
     User,
     Briefcase,
@@ -34,6 +35,8 @@ export default function AdminDashboard() {
                 </h1>
                 <p className="dashboard-subtitle">Manage your digital portfolio with premium controls and real-time updates.</p>
             </header>
+
+            <LiveVisitorsPanel />
 
             <div className="cards-grid">
                 <DashboardCard
