@@ -526,6 +526,63 @@ export default function ProjectsDetails() {
                     color: #e9f4fa;
                 }
 
+                /* ---- dark mode: near-black paper, light ink ---- */
+                :global(:root.dark) .pw-page {
+                    --ink: #e9eef2;
+                    --navy: #cfe0ec;
+                    --sky: #8fbbd8;
+                    --paper: #14191d;
+                }
+                :global(:root.dark) .pw-bar,
+                :global(:root.dark) .pw-views {
+                    background: rgba(20, 25, 29, 0.88);
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pw-page :global(.pw-back:hover),
+                :global(:root.dark) .pw-menu button:hover {
+                    background: rgba(143, 187, 216, 0.1);
+                }
+                :global(:root.dark) .pw-search,
+                :global(:root.dark) .pw-filter-btn {
+                    background: rgba(143, 187, 216, 0.1);
+                }
+                :global(:root.dark) .pw-search input::placeholder {
+                    color: rgba(233, 238, 242, 0.45);
+                }
+                :global(:root.dark) .pw-menu {
+                    background: #14191d;
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 34px -16px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pw-count,
+                :global(:root.dark) .pw-empty {
+                    color: #8fbbd8;
+                }
+                :global(:root.dark) .pw-card {
+                    background: #1a2026;
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 28px 40px -26px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pw-img {
+                    background: #222a31;
+                }
+                :global(:root.dark) .pw-skel {
+                    background: linear-gradient(100deg, #161b20 30%, #1d242a 50%, #161b20 70%) 0 0 / 200% 100%;
+                }
+                :global(:root.dark) .pw-wall.is-list .pw-cell {
+                    background: linear-gradient(160deg, rgba(23, 28, 33, 0.92) 0%, rgba(17, 22, 26, 0.92) 100%);
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 20px 34px -24px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pw-stack {
+                    color: rgba(233, 238, 242, 0.55);
+                }
+                /* light-ink buttons get navy text */
+                :global(:root.dark) .pw-filter-btn.is-on,
+                :global(:root.dark) .pw-views button.is-on {
+                    color: #0d2a42;
+                }
+                :global(:root.dark) .pw-filter-btn.is-on {
+                    background: var(--navy);
+                    color: #0d2a42;
+                }
                 :global(:root.dark) .pw-title {
                     color: #e9f4fa;
                 }

@@ -1426,4 +1426,16 @@ const STYLES = `
 :root.dark .snb-switch button.is-on,
 :root.dark .snb-closeup:hover { color: #0d2a42; }
 
+/* sticky notes are always pastel paper, so their writing stays dark ink in both modes */
+.snb-postit-title,
+.snb-bignote h3 { color: #0d2a42; }
+/* the code box is navy in both modes, so its light Copy button keeps navy text */
+.snb-copy { color: #0d2a42; }
+:root.dark .snb-closeup { border-color: var(--ink); color: var(--ink); }
+:root.dark .snb-closeup:hover { background: var(--ink); color: #0d2a42; }
+:root.dark .snb-cu { background: #14191d; color: #e9eef2; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.9); }
+:root.dark .snb-cu-head h3 { color: #e9eef2; }
+:root.dark .snb-cu-foot { color: #8fbbd8; }
+:root.dark .snb-cu .snb-x { background: rgba(143, 187, 216, 0.12); color: #e9eef2; }
+:root.dark .snb-filter-btn.is-on { background: var(--navy); color: #0d2a42; }
 `;

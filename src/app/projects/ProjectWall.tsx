@@ -494,6 +494,18 @@ export default function ProjectWall({ projects, onOpen }: { projects: Project[];
                 :global(:root.dark) .pw-tile-title {
                     color: #e9f4fa;
                 }
+                :global(:root.dark) .pw-tile-img {
+                    background: #1a2026;
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 26px 38px -26px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pw-tile-tags span {
+                    background: rgba(143, 187, 216, 0.12);
+                    color: #cfe0ec;
+                }
+                :global(:root.dark) .pw-tile-tags span.is-new {
+                    background: #3a99c9;
+                    color: #fff;
+                }
             `}</style>
         </div>
     );
