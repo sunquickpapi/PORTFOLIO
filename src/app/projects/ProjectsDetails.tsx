@@ -61,6 +61,11 @@ export default function ProjectsDetails() {
         const okF = filter === "all" || p.tech_stack?.includes(filter);
         return okQ && okF;
     });
+    // The endless wall repeats its cards to fill the screen. That reads as a wall with the full
+    // collection, but once a search or filter narrows it down, the same few projects would tile
+    // everywhere. So filtered results are laid out once, as a normal grid.
+    const filtered = search.trim() !== "" || filter !== "all";
+    const endless = view === "grid" && !loading && shown.length > 0 && !filtered;
 
     return (
         <div className="pw-page">
@@ -112,11 +117,11 @@ export default function ProjectsDetails() {
                 </span>
             </div>
 
-            {/* grid: the endless wall */}
-            {view === "grid" && !loading && shown.length > 0 && <ProjectWall projects={shown} onOpen={setSelected} />}
+            {/* grid: the endless wall (unfiltered only) */}
+            {endless && <ProjectWall projects={shown} onOpen={setSelected} />}
 
             {/* list (and loading / empty states) */}
-            <main className={`pw-wall is-${view === "grid" && !loading && shown.length > 0 ? "hidden" : view}`} ref={wallRef}>
+            <main className={`pw-wall is-${endless ? "hidden" : view}`} ref={wallRef}>
                 {loading
                     ? Array.from({ length: 6 }).map((_, i) => (
                           <div className="pw-cell" key={i}>
@@ -326,10 +331,22 @@ export default function ProjectsDetails() {
                 .pw-wall.is-hidden {
                     display: none;
                 }
+                /* filtered results: each project once, centred, a little tilted like prints */
                 .pw-wall.is-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+                    grid-template-columns: repeat(auto-fit, minmax(300px, 360px));
+                    justify-content: center;
                     gap: 56px 34px;
+                    padding-top: 120px;
+                }
+                .pw-wall.is-grid .pw-cell:nth-child(3n + 1) .pw-card {
+                    transform: rotate(-1.2deg);
+                }
+                .pw-wall.is-grid .pw-cell:nth-child(3n + 2) .pw-card {
+                    transform: rotate(0.9deg);
+                }
+                .pw-wall.is-grid .pw-cell:nth-child(3n) .pw-card {
+                    transform: rotate(-0.5deg);
                 }
                 .pw-cell {
                     display: flex;
