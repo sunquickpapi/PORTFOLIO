@@ -498,6 +498,70 @@ export default function ProjectModal({ project, isOpen, onClose, onPreview }: Pr
                         animation: none !important;
                     }
                 }
+                /* ---- dark mode: near-black paper, light ink (screenshots stay on white prints) ---- */
+                :global(:root.dark) .pm {
+                    --ink: #e9eef2;
+                    --navy: #cfe0ec;
+                    --sky: #8fbbd8;
+                }
+                :global(:root.dark) .pm-backdrop {
+                    background: rgba(0, 0, 0, 0.55);
+                }
+                :global(:root.dark) .pm-panel {
+                    background: linear-gradient(160deg, #171c21 0%, #12171b 60%, #0f1316 100%);
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.9);
+                    color: #e9eef2;
+                }
+                :global(:root.dark) .pm-close {
+                    background: rgba(20, 25, 29, 0.85);
+                    border-color: rgba(255, 255, 255, 0.18);
+                }
+                :global(:root.dark) .pm-close:hover,
+                :global(:root.dark) .pm-btn.is-primary {
+                    color: #0d2a42;
+                }
+                :global(:root.dark) .pm-gallery {
+                    background: rgba(143, 187, 216, 0.04);
+                    border-color: rgba(255, 255, 255, 0.1);
+                }
+                :global(:root.dark) .pm-print,
+                :global(:root.dark) .pm-thumb {
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 40px -26px rgba(0, 0, 0, 0.9);
+                }
+                :global(:root.dark) .pm-noimg {
+                    background: #1a2026;
+                }
+                :global(:root.dark) .pm-k,
+                :global(:root.dark) .pm-slash,
+                :global(:root.dark) .pm-label {
+                    color: #8fbbd8;
+                }
+                :global(:root.dark) .pm-pill {
+                    border-color: rgba(233, 238, 242, 0.35);
+                }
+                :global(:root.dark) .pm-block {
+                    border-color: rgba(255, 255, 255, 0.12);
+                }
+                :global(:root.dark) .pm-chip {
+                    background: #1a2026;
+                    color: #e9eef2;
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+                }
+                :global(:root.dark) .pm-note p {
+                    color: #b9c7d2;
+                }
+                :global(:root.dark) .pm-actions {
+                    background: rgba(17, 22, 26, 0.92);
+                    border-color: rgba(255, 255, 255, 0.08);
+                }
+                :global(:root.dark) .pm-btn {
+                    background: #1a2026;
+                    border-color: rgba(233, 238, 242, 0.25);
+                }
+                :global(:root.dark) .pm-btn.is-primary {
+                    background: var(--ink);
+                    border-color: var(--ink);
+                }
             `}</style>
         </div>,
         document.body
