@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Shield, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, Home as HomeIcon, Github, Linkedin, FileText, User, Code, Layout, MessageSquare, BookOpen, Moon, Sun } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
+import Link from "next/link";
+import { Shield, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
 import { Courier_Prime } from "next/font/google";
 import "@/components/Admin/admin-skin.css";
 
@@ -22,13 +22,7 @@ export default function LoginView() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
-    const { theme, toggleTheme } = useTheme();
-    const [mounted, setMounted] = useState(false);
     const router = useRouter();
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -152,92 +146,14 @@ export default function LoginView() {
 
                         <div className="al-foot">
                             <span className="al-k">© {new Date().getFullYear()} FVLNZM.MY</span>
-                            <a href="/" className="al-back">
+                            <Link href="/" className="al-back">
                                 ← Back to site
-                            </a>
+                            </Link>
                         </div>
                     </div>
                 </div>
             </main>
 
-            {/* Menu Bar (Dock) - Sync with Navigation.tsx classes */}
-            <div className="dock-wrapper">
-                <div className="dock">
-                    {/* Main Navigation Group */}
-                    <div className="dock-group">
-                        <a href="/" className="dock-item" data-label="Home">
-                            <HomeIcon size={20} />
-                            <span className="dock-tooltip">Home</span>
-                        </a>
-                        <a href="/about" className="dock-item" data-label="About">
-                            <User size={20} />
-                            <span className="dock-tooltip">About</span>
-                        </a>
-                        <a href="/#tech-stack" className="dock-item" data-label="Stack">
-                            <Code size={20} />
-                            <span className="dock-tooltip">Stack</span>
-                        </a>
-                        <a href="/#projects" className="dock-item" data-label="Project">
-                            <Layout size={20} />
-                            <span className="dock-tooltip">Project</span>
-                        </a>
-                        <a href="/#testimonials" className="dock-item" data-label="Feedback">
-                            <MessageSquare size={20} />
-                            <span className="dock-tooltip">Feedback</span>
-                        </a>
-                        <a href="/#blog-latest" className="dock-item" data-label="Blog">
-                            <BookOpen size={20} />
-                            <span className="dock-tooltip">Blog</span>
-                        </a>
-                        <a href="/#contact" className="dock-item" data-label="Contact">
-                            <Mail size={20} />
-                            <span className="dock-tooltip">Contact</span>
-                        </a>
-                    </div>
-
-                    <div className="dock-separator"></div>
-
-                    {/* Socials Group */}
-                    <div className="dock-group">
-                        <a href="https://github.com/sunquickpapi" target="_blank" rel="noreferrer" className="dock-item" data-label="Code">
-                            <Github size={20} />
-                            <span className="dock-tooltip">Code</span>
-                        </a>
-                        <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="dock-item" data-label="Social">
-                            <Linkedin size={20} />
-                            <span className="dock-tooltip">Social</span>
-                        </a>
-                        <a href="mailto:admin@example.com" className="dock-item" data-label="Email">
-                            <Mail size={20} />
-                            <span className="dock-tooltip">Email</span>
-                        </a>
-                        <a href="#" className="dock-item" data-label="Resume">
-                            <FileText size={20} />
-                            <span className="dock-tooltip">Resume</span>
-                        </a>
-                    </div>
-
-                    <div className="dock-separator"></div>
-
-                    {/* Utility Group */}
-                    <div className="dock-group">
-                        {mounted && (
-                            <button
-                                onClick={toggleTheme}
-                                className="dock-item theme-toggle"
-                                data-label={theme === 'dark' ? "Light Mode" : "Dark Mode"}
-                            >
-                                {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-                                <span className="dock-tooltip">{theme === 'dark' ? "Light Mode" : "Dark Mode"}</span>
-                            </button>
-                        )}
-                        <div className="px-3 py-1 flex items-center gap-0.5 select-none">
-                            <span className="text-[17px] font-black tracking-[-0.05em] text-slate-950">FV</span>
-                            <span className="text-[17px] font-black tracking-[-0.05em] text-cyan-500">L</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
             <style jsx>{`
                 .admin-login {
                     min-height: 100vh;
@@ -245,7 +161,7 @@ export default function LoginView() {
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    padding: 120px 20px 60px;
+                    padding: 60px 20px;
                     box-sizing: border-box;
                 }
                 .al-main {
@@ -451,21 +367,17 @@ export default function LoginView() {
                     padding-top: 16px;
                     border-top: 1px dashed var(--sk-rule);
                 }
-                .al-back {
+                .al-foot :global(.al-back) {
                     font-size: 13px;
                     font-weight: 600;
                     color: var(--sk-ink-2);
                     text-decoration: none;
                 }
-                .al-back:hover {
+                .al-foot :global(.al-back:hover) {
                     text-decoration: underline;
                 }
                 :global(.dark) .al-slip::before {
                     box-shadow: none;
-                }
-                /* the dock's wordmark is hard-coded near-black; keep it readable in dark mode */
-                :global(.dark) .admin-login :global(.dock .text-slate-950) {
-                    color: #e9eef2;
                 }
                 :global(.dark) .al-page {
                     background: linear-gradient(100deg, #1a2026, #11161a);
