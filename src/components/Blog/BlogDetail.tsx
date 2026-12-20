@@ -720,4 +720,51 @@ const STYLES = `
     .bd-next-card.is-right .bd-next-row { justify-content: flex-start; flex-direction: row-reverse; }
     .bd-bar-pct { display: none; }
 }
+
+/* ---- dark mode: near-black paper, light ink ---- */
+:root.dark .bd-page {
+    --ink: #e9eef2;
+    --navy: #cfe0ec;
+    --sky: #8fbbd8;
+    --muted: #8fbbd8;
+    --paper: #14191d;
+}
+:root.dark .bd-bar {
+    background: rgba(20, 25, 29, 0.88);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px rgba(0, 0, 0, 0.9);
+}
+:root.dark .bd-back:hover { background: rgba(143, 187, 216, 0.1); }
+:root.dark .bd-frame {
+    background: linear-gradient(160deg, #171c21 0%, #12171b 60%, #0f1316 100%);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 40px 60px -36px rgba(0, 0, 0, 0.9);
+}
+:root.dark .bd-frame::before { border-color: rgba(255, 255, 255, 0.09); }
+:root.dark .bd-chrome { border-color: rgba(255, 255, 255, 0.1); }
+:root.dark .bd-dots i { border-color: rgba(143, 187, 216, 0.45); }
+:root.dark .bd-pill { border-color: rgba(233, 238, 242, 0.35); }
+:root.dark .bd-avatar { box-shadow: 0 0 0 2px #14191d, 0 0 0 3.5px rgba(143, 187, 216, 0.35); }
+
+:root.dark .bd-bar-btn,
+:root.dark .bd-btn.is-dark,
+:root.dark .bd-all { color: #0d2a42; }
+:root.dark .bd-byline,
+:root.dark .bd-enjoy { background: #1a2026; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 24px -18px rgba(0, 0, 0, 0.9); }
+:root.dark .bd-cover,
+:root.dark .bd-fig { background: #1a2026; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 26px 40px -26px rgba(0, 0, 0, 0.9); }
+:root.dark .bd-cover img,
+:root.dark .bd-fig img { background: #222a31; }
+:root.dark .bd-toc ol { border-color: rgba(255, 255, 255, 0.12); }
+:root.dark .bd-toc a { color: #93a5b3; }
+:root.dark .bd-toc a span { color: rgba(143, 187, 216, 0.5); }
+:root.dark .bd-round,
+:root.dark .bd-btn { background: #1a2026; }
+:root.dark .bd-btn.is-dark { background: var(--ink); border-color: var(--ink); }
+:root.dark .bd-round { box-shadow: 0 0 0 1.5px rgba(143, 187, 216, 0.25); }
+:root.dark .bd-article { color: #b9c7d2; }
+:root.dark .bd-tags,
+:root.dark .bd-next { border-color: rgba(255, 255, 255, 0.12); }
+:root.dark .bd-enjoy p { color: #93a5b3; }
+:root.dark .bd-next-card:hover { background: rgba(143, 187, 216, 0.08); }
+:root.dark .bd-next-row img { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+
 `;

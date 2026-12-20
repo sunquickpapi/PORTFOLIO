@@ -914,6 +914,52 @@ export default function Snippets() {
                         animation-duration: 0.01ms !important;
                     }
                 }
+                /* ---- dark mode: night paper, faint blue rules, light ink ---- */
+                :global(.dark) .nb-book :global(.nbp) {
+                    background-color: #13181c;
+                    background-image: linear-gradient(
+                            90deg,
+                            transparent 0,
+                            transparent var(--margin),
+                            rgba(143, 187, 216, 0.28) var(--margin),
+                            rgba(143, 187, 216, 0.28) calc(var(--margin) + 1px),
+                            transparent calc(var(--margin) + 1px)
+                        ),
+                        repeating-linear-gradient(180deg, transparent 0 27px, rgba(143, 187, 216, 0.09) 27px 28px),
+                        linear-gradient(180deg, #171d22 0%, #11161a 100%);
+                }
+                :global(.dark) .nb-book :global(.nbp-left) {
+                    box-shadow: inset -18px 0 22px -18px rgba(0, 0, 0, 0.8);
+                }
+                :global(.dark) .nb-book :global(.nbp-right) {
+                    box-shadow: inset 18px 0 22px -18px rgba(0, 0, 0, 0.8);
+                }
+                :global(.dark) .nb-book :global(.nbp-holes) {
+                    background: radial-gradient(circle, #050709 0 3px, transparent 3.5px) 0 0 / 8px 21.9px repeat-y;
+                }
+                :global(.dark) .nb-book :global(.nbp-print) {
+                    background: #1d242a;
+                    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 12px -6px rgba(0, 0, 0, 0.8);
+                }
+                :global(.dark) .nb-book :global(.nbp-title),
+                :global(.dark) .nb-book :global(.nbp-end-link) {
+                    color: #e9eef2;
+                }
+                :global(.dark) .nb-book :global(.nbp-date),
+                :global(.dark) .nb-book :global(.nbp-end-k) {
+                    color: #8fbbd8;
+                }
+                :global(.dark) .nb-book :global(.nbp-tag) {
+                    color: #cfe0ec;
+                    border-color: rgba(143, 187, 216, 0.35);
+                    background: rgba(143, 187, 216, 0.08);
+                }
+                :global(.dark) .nb-book :global(.nbp-end-link) {
+                    border-bottom-color: rgba(143, 187, 216, 0.4);
+                }
+                :global(.dark) .nb-book :global(.snippet-cat-badge) {
+                    color: rgba(233, 238, 242, 0.45);
+                }
             `}</style>
         </section>
     );
