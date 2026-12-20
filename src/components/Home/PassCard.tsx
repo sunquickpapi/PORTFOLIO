@@ -224,6 +224,23 @@ export default function PassCard({
         });
     };
 
+    // Social icons: the same position check as the stamps. The icons lift on hover, so the
+    // check uses the row they sit in (which never moves) for the height; no flicker at the edge.
+    const socialsRef = useRef<HTMLDivElement>(null);
+    const socialRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+    const [socialHover, setSocialHover] = useState(-1);
+    const socialAt = (x: number, y: number) => {
+        const row = socialsRef.current;
+        if (back || openStat !== null || !row) return -1;
+        const rr = row.getBoundingClientRect();
+        if (y < rr.top || y > rr.bottom) return -1;
+        return socialRefs.current.findIndex((el) => {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            return x >= r.left && x <= r.right;
+        });
+    };
+
     const closeAt = (x: number, y: number) => {
         const el = closeRef.current;
         if (openStat === null || !el) return false;
@@ -327,6 +344,8 @@ export default function PassCard({
         if (hit !== hoverStat) setHoverStat(hit);
         const overAbout = aboutAt(e.clientX, e.clientY);
         if (overAbout !== aboutHover) setAboutHover(overAbout);
+        const overSocial = socialAt(e.clientX, e.clientY);
+        if (overSocial !== socialHover) setSocialHover(overSocial);
         const overClose = closeAt(e.clientX, e.clientY);
         if (overClose !== closeHover) setCloseHover(overClose);
         const overView = viewAllAt(e.clientX, e.clientY);
@@ -344,6 +363,7 @@ export default function PassCard({
         if (twoTap && e.pointerType !== "mouse") return;
         setHoverStat(-1);
         setAboutHover(false);
+        setSocialHover(-1);
         setCloseHover(false);
         setViewAllHover(false);
         setPhotoHover(false);
@@ -537,14 +557,17 @@ export default function PassCard({
                                                 );
                                             })}
                                         </div>
-                                        <div className="pf-socials">
+                                        <div className="pf-socials" ref={socialsRef}>
                                             {links.map(({ label, href, Icon }, i) => (
                                                 <a
                                                     key={label}
+                                                    ref={(el) => {
+                                                        socialRefs.current[i] = el;
+                                                    }}
                                                     href={href}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className={`pf-social ${armed === `soc${i}` ? "is-tap" : ""}`}
+                                                    className={`pf-social ${armed === `soc${i}` ? "is-tap" : ""} ${socialHover === i ? "is-hover" : ""}`}
                                                     style={{ transitionDelay: `${i * 70}ms` }}
                                                     aria-label={label}
                                                     title={label}
@@ -1314,7 +1337,7 @@ export default function PassCard({
                     transform: translateY(-6px);
                 }
                 /* Icon hover: lifts further and fills with cyan */
-                .pass-stage .pf-social:hover,
+                .pass-stage .pf-social.is-hover,
                 .pass-stage .pf-social.is-tap,
                 .pass-stage .pf-social:focus-visible {
                     transform: translateY(-12px);
