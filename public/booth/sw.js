@@ -1,6 +1,6 @@
 /* DearSkin booth: keeps a copy of the page on the iPad so it opens without internet */
-const CACHE = 'dearskin-booth-2b9e3fdf';
-const FILES = ['index.html', 'montserrat.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'dearskin-booth-dc08f07d';
+const FILES = ['index.html', 'montserrat.woff2', 'manifest.webmanifest', 'app-180.png', 'app-192.png', 'app-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dearskin-booth-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
