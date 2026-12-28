@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Code, Sparkles, X, Save, Image as ImageIcon, ChevronDown, ChevronRight, StickyNote } from "lucide-react";
+import { Plus, Edit, Trash2, Code, Sparkles, X, Save, ChevronDown, ChevronRight, StickyNote } from "lucide-react";
 
 interface Snippet {
     id: string;
@@ -46,7 +46,6 @@ export default function SnippetsPage() {
     const [editingSnippet, setEditingSnippet] = useState<Snippet | null>(null);
     const [formLoading, setFormLoading] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
-    const [uploading, setUploading] = useState(false);
 
     const [formData, setFormData] = useState({
         title: "",
@@ -127,41 +126,6 @@ export default function SnippetsPage() {
             integration_react: snippet.integration_react || "",
         });
         setShowModal(true);
-    };
-
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        setUploading(true);
-        setFormError(null);
-
-        const uploadFormData = new FormData();
-        uploadFormData.append("file", file);
-
-        try {
-            const res = await fetch("/api/upload", {
-                method: "POST",
-                body: uploadFormData,
-            });
-
-            if (!res.ok) {
-                const errData = await res.json();
-                throw new Error(errData.error || "Upload failed");
-            }
-
-            const data = await res.json();
-            setFormData(prev => ({ ...prev, preview_image_url: data.url }));
-        } catch (error: any) {
-            console.error("Error uploading file:", error);
-            setFormError(error.message || "Failed to upload file");
-        } finally {
-            setUploading(false);
-        }
-    };
-
-    const handleRemoveFile = () => {
-        setFormData(prev => ({ ...prev, preview_image_url: "" }));
     };
 
     const handleDelete = async (id: string) => {
@@ -260,7 +224,7 @@ export default function SnippetsPage() {
                         Manage <span className="gradient-text">Snippets</span>
                     </h1>
                 </div>
-                <p className="page-subtitle">Organize and share reusable code fragments and helper utilities.</p>
+                <p className="page-subtitle">Code snippets and dev notes for the Dev Log. Your public GitHub Gists show up there automatically.</p>
             </header>
 
             <div className="content-container">
@@ -521,99 +485,16 @@ export default function SnippetsPage() {
                                 />
                             </div>
 
-                            <div className="form-group">
-                                <label className="input-label">Playground File / URL</label>
-                                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                                    <div style={{ display: "flex", gap: "8px" }}>
-                                        <select
-                                            className="premium-input"
-                                            style={{ flex: 1 }}
-                                            value={
-                                                formData.playground_url === "" ? "none" :
-                                                formData.playground_url === "/snippet-playground/preview-scroll.html" ? "scroll" :
-                                                formData.playground_url === "/snippet-playground/preview-magnetic.html" ? "magnetic" :
-                                                formData.playground_url === "/snippet-playground/preview-clipboard.html" ? "clipboard" :
-                                                formData.playground_url === "/snippet-playground/preview-debounce.html" ? "debounce" :
-                                                formData.playground_url === "/snippet-playground/preview-glass.html" ? "glass" : "custom"
-                                            }
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                if (val === "none") setFormData({ ...formData, playground_url: "" });
-                                                else if (val === "scroll") setFormData({ ...formData, playground_url: "/snippet-playground/preview-scroll.html" });
-                                                else if (val === "magnetic") setFormData({ ...formData, playground_url: "/snippet-playground/preview-magnetic.html" });
-                                                else if (val === "clipboard") setFormData({ ...formData, playground_url: "/snippet-playground/preview-clipboard.html" });
-                                                else if (val === "debounce") setFormData({ ...formData, playground_url: "/snippet-playground/preview-debounce.html" });
-                                                else if (val === "glass") setFormData({ ...formData, playground_url: "/snippet-playground/preview-glass.html" });
-                                            }}
-                                        >
-                                            <option value="none">None / Default Fallback</option>
-                                            <option value="scroll">Scroll Reveal</option>
-                                            <option value="magnetic">Magnetic Hover</option>
-                                            <option value="clipboard">Clipboard Copy</option>
-                                            <option value="debounce">Debounce Input</option>
-                                            <option value="glass">Glassmorphism Card</option>
-                                            <option value="custom">Custom Path / Upload...</option>
-                                        </select>
-                                        <label className="btn-premium-cancel" style={{ cursor: 'pointer', margin: 0, whiteSpace: 'nowrap' }}>
-                                            <Plus size={16} />
-                                            <span>Upload HTML</span>
-                                            <input type="file" accept=".html,.htm" style={{ display: 'none' }} onChange={async (e) => {
-                                                const file = e.target.files?.[0];
-                                                if (!file) return;
-                                                const fd = new FormData();
-                                                fd.append("file", file);
-                                                try {
-                                                    const res = await fetch("/api/upload", { method: "POST", body: fd });
-                                                    if (res.ok) {
-                                                        const data = await res.json();
-                                                        setFormData(prev => ({ ...prev, playground_url: data.url }));
-                                                    }
-                                                } catch (err) { console.error("Upload failed:", err); }
-                                            }} />
-                                        </label>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder="URL path (e.g., /snippet-playground/preview-glass.html)"
-                                        className="premium-input"
-                                        value={formData.playground_url}
-                                        onChange={(e) => setFormData({ ...formData, playground_url: e.target.value })}
-                                        style={{ fontFamily: "'Geist Mono', monospace", fontSize: "0.8rem" }}
-                                    />
-                                </div>
-                            </div>
                             <div className="form-group code-group">
                                 <label className="input-label">Code Block</label>
                                 <textarea
                                     required
-                                    rows={8}
+                                    rows={12}
                                     placeholder="Paste code here..."
                                     className="premium-input font-mono"
                                     value={formData.code}
                                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                                     style={{ fontFamily: "monospace", tabSize: 2 }}
-                                />
-                            </div>
-                            <div className="form-group code-group">
-                                <label className="input-label">Integration Code — HTML/CSS/JS (Vanilla)</label>
-                                <textarea
-                                    rows={6}
-                                    placeholder="Paste the HTML/CSS/JS integration example here... (optional)"
-                                    className="premium-input font-mono"
-                                    value={formData.integration_vanilla}
-                                    onChange={(e) => setFormData({ ...formData, integration_vanilla: e.target.value })}
-                                    style={{ fontFamily: "monospace", tabSize: 2, fontSize: "0.85rem" }}
-                                />
-                            </div>
-                            <div className="form-group code-group">
-                                <label className="input-label">Integration Code — React / TSX</label>
-                                <textarea
-                                    rows={6}
-                                    placeholder="Paste the React/TSX integration example here... (optional)"
-                                    className="premium-input font-mono"
-                                    value={formData.integration_react}
-                                    onChange={(e) => setFormData({ ...formData, integration_react: e.target.value })}
-                                    style={{ fontFamily: "monospace", tabSize: 2, fontSize: "0.85rem" }}
                                 />
                             </div>
                             <div className="form-actions">

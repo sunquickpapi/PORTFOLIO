@@ -1,14 +1,14 @@
 import { pageMetadata } from "@/lib/pageMetadata";
-import SnippetsGalleryDetails from "./SnippetsGalleryDetails";
+import DevNotebook from "@/components/DevLog/DevNotebook";
 import ReadingNow from "@/components/ReadingNow";
 
-export const metadata = pageMetadata("Code Snippets", "A gallery of reusable code snippets by Naufal Nizam.", "/snippets");
+export const metadata = pageMetadata("Dev Log", "Notes, code snippets and GitHub gists by Naufal Nizam, in one dated log.", "/snippets");
 
 export default function SnippetsPage() {
     return (
         <>
-            <SnippetsGalleryDetails />
-            <ReadingNow verb="browsing snippets" />
+            <DevNotebook />
+            <ReadingNow verb="reading the dev log" />
         </>
     );
 }
