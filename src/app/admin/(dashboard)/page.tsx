@@ -104,7 +104,7 @@ export default function AdminDashboard() {
                 />
                 <DashboardCard
                     title="Snippets"
-                    description="Manage code snippets."
+                    description="Today I Learned & dev notes."
                     link="/admin/snippets"
                     icon={Code}
                     color="#1B4F72"

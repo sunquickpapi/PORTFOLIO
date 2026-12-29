@@ -3,14 +3,14 @@
 import FileLink from "./FileLink";
 import DevNotebook from "@/components/DevLog/DevNotebook";
 
-/** Homepage: the Dev Log notebook (latest entries + the open entry), with a link to the full log. */
+/** Homepage: the dev diary notebook (latest Today I Learned lines + dev notes), with a link to the full diary. */
 export default function Snippets() {
     return (
         <section id="snippets" style={{ scrollMarginTop: 0 }}>
             <div className="snippets-main-container">
                 <DevNotebook home />
                 <div className="file-link-row" style={{ marginTop: 36 }}>
-                    <FileLink href="/snippets" no="04" title="View the Dev Log" />
+                    <FileLink href="/snippets" no="04" title="Read the Dev Diary" />
                 </div>
             </div>
 

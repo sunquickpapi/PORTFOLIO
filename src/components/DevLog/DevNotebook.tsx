@@ -3,35 +3,32 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Courier_Prime, JetBrains_Mono } from "next/font/google";
-import { ArrowLeft, ArrowUpRight, Check, Copy, Search, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Search, X } from "lucide-react";
 import { highlight } from "@/lib/highlight";
 import PixelField from "@/components/Home/PixelField";
 
 const courier = Courier_Prime({ subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "600"], display: "swap" });
 
-/* ───────────── data: notes, code snippets and GitHub gists become one dated log ───────────── */
+/* ───────────── data: "Today I Learned" lines and dev notes ───────────── */
 
-export type Kind = "note" | "code" | "gist";
-
-export interface Entry {
-    key: string;
-    kind: Kind;
-    title: string;
-    date: string;
-    text: string; // plain text; ``` fences inside it become code blocks
-    code?: string; // code snippets and gists
-    lang?: string;
-    label?: string; // note type / snippet category / gist file name
-    tags: string[];
-    url?: string; // gists: the page on GitHub
-    color?: string; // notes: the sticky-note colour
-    pinned?: boolean;
+export interface Til {
+    id: string;
+    learned_on: string; // yyyy-mm-dd
+    text: string;
+    code: string | null;
+    lang: string | null;
 }
 
-type NoteRow = { id: string; title: string; content: string; type: string; color: string; pinned: boolean; created_at: string };
-type SnippetRow = { id: string; title: string; description: string; code: string; language: string; category: string; tags: string; created_at: string };
-type GistRow = { id: string; title: string; filename: string; language: string; files: number; code: string; url: string; created_at: string };
+export interface Note {
+    id: string;
+    title: string;
+    content: string;
+    type: string;
+    color: string;
+    pinned: boolean;
+    created_at: string;
+}
 
 const getJson = (u: string) =>
     fetch(u)
@@ -39,71 +36,17 @@ const getJson = (u: string) =>
         .then((d) => (Array.isArray(d) ? d : []))
         .catch(() => []);
 
-async function loadEntries(): Promise<Entry[]> {
-    const [notes, snippets, gists] = (await Promise.all([getJson("/api/notes"), getJson("/api/snippets"), getJson("/api/gists")])) as [
-        NoteRow[],
-        SnippetRow[],
-        GistRow[],
-    ];
-    const all: Entry[] = [
-        ...notes.map((n) => ({
-            key: `note-${n.id}`,
-            kind: "note" as const,
-            title: (n.title || "").trim(),
-            date: n.created_at,
-            text: n.content || "",
-            label: n.type || "note",
-            tags: [],
-            color: n.color || "#3A99C9",
-            pinned: n.pinned,
-        })),
-        ...snippets.map((s) => ({
-            key: `code-${s.id}`,
-            kind: "code" as const,
-            title: (s.title || "").trim(),
-            date: s.created_at,
-            text: s.description || "",
-            code: s.code || "",
-            lang: s.language || "",
-            label: s.category || "",
-            tags: (s.tags || "")
-                .split(",")
-                .map((t) => t.trim())
-                .filter(Boolean),
-        })),
-        ...gists.map((g) => ({
-            key: `gist-${g.id}`,
-            kind: "gist" as const,
-            title: g.title,
-            date: g.created_at,
-            text: "",
-            code: g.code,
-            lang: g.language || "",
-            label: g.files > 1 ? `${g.filename} · ${g.files} files` : g.filename,
-            tags: [],
-            url: g.url,
-        })),
-    ];
-    return all.sort((a, b) => +new Date(b.date) - +new Date(a.date));
-}
-
 /* ───────────── helpers ───────────── */
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
-const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" }).toUpperCase();
-const fullDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase();
-const monthKey = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
+// TIL dates are plain days (no time), so read them as local dates
+const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d));
+const dayMonth = (d: string) => day(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" }).toUpperCase();
+const fullDate = (d: string) => day(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase();
+const monthKey = (d: string) => day(d).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
 
 const CLOSED_K = 0.84; // the shut notebook is drawn a bit smaller
 const INTRO_MS = 2300; // the whole opening, start to finish
-
-const KIND_LABEL: Record<Kind, string> = { note: "NOTE", code: "CODE", gist: "GIST" };
-const FILTERS: { id: "all" | Kind; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "note", label: "Notes" },
-    { id: "code", label: "Code" },
-    { id: "gist", label: "Gists" },
-];
 
 function useCopy() {
     const [done, setDone] = useState(false);
@@ -119,16 +62,16 @@ function useCopy() {
     return { done, copy };
 }
 
-/** A dark code card with its own Copy button. */
-function CodeBlock({ code, label }: { code: string; label?: string }) {
+/** A dark code card with its own Copy button. `tiny` is the small one under a TIL line. */
+function CodeBlock({ code, label, tiny = false }: { code: string; label?: string | null; tiny?: boolean }) {
     const { done, copy } = useCopy();
     const html = useMemo(() => highlight(code.replace(/\s+$/, "")), [code]);
     return (
-        <div className="snb-code">
+        <div className={`snb-code ${tiny ? "is-tiny" : ""}`}>
             <div className="snb-code-bar">
                 <span className={`dl-code-label ${courier.className}`}>{(label || "CODE").toUpperCase()}</span>
-                <button type="button" className={`snb-copy ${done ? "is-done" : ""}`} onClick={() => copy(code)}>
-                    {done ? <Check size={13} strokeWidth={2.6} /> : <Copy size={13} strokeWidth={2.4} />}
+                <button type="button" className={`snb-copy ${done ? "is-done" : ""}`} onClick={() => copy(code)} aria-label={done ? "Copied" : "Copy code"}>
+                    {done ? <Check size={12} strokeWidth={2.6} /> : <Copy size={12} strokeWidth={2.4} />}
                     {done ? "Copied" : "Copy"}
                 </button>
             </div>
@@ -139,7 +82,7 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     );
 }
 
-/** `inline code` inside a line of text. */
+/** `inline code` and **bold** inside a line of text. */
 function Inline({ text }: { text: string }) {
     const parts = text.split(/(`[^`\n]+`)/g);
     return (
@@ -205,154 +148,111 @@ function Body({ text }: { text: string }) {
     );
 }
 
-/* ───────────── left page: the log (+ dev notes) ───────────── */
+/* ───────────── left page: the diary ───────────── */
 
-function LogPage({
-    list,
-    counts,
-    filter,
-    setFilter,
-    activeKey,
-    onPick,
-    notes,
-    home,
-}: {
-    list: Entry[];
-    counts: Record<"all" | Kind, number>;
-    filter: "all" | Kind;
-    setFilter?: (f: "all" | Kind) => void;
-    activeKey?: string;
-    onPick: (e: Entry) => void;
-    notes: Entry[];
-    home?: boolean;
-}) {
+function DiaryPage({ list, total, home, searching }: { list: Til[]; total: number; home?: boolean; searching?: boolean }) {
     return (
         <div className="snb-sheet snb-left">
             <span className="snb-holes" aria-hidden="true" />
             <div className="snb-body">
                 <header className="snb-index-head">
-                    <span className={`snb-kicker ${courier.className}`}>{home ? "FILE:: N°04 · DEV LOG" : "DEV LOG · VOL. 01"}</span>
-                    <h2 className="snb-index-title">{home ? "Dev Log" : "Log"}</h2>
+                    <span className={`snb-kicker ${courier.className}`}>{home ? "FILE:: N°04 · DEV DIARY" : `DEV DIARY · ${pad2(total)} ENTRIES`}</span>
+                    <h2 className="snb-index-title">Today I Learned</h2>
                 </header>
 
-                {!home && setFilter && (
-                    <div className={`dl-filters ${courier.className}`} role="tablist" aria-label="Show">
-                        {FILTERS.filter((f) => f.id !== "gist" || counts.gist > 0).map((f) => (
-                            <button
-                                key={f.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={filter === f.id}
-                                className={filter === f.id ? "is-on" : ""}
-                                onClick={() => setFilter(f.id)}
-                            >
-                                {f.label.toUpperCase()} <span>{pad2(counts[f.id])}</span>
-                            </button>
-                        ))}
-                    </div>
-                )}
-
-                <ol className="snb-index">
-                    {list.map((e, i) => {
-                        const m = monthKey(e.date);
-                        const showMonth = !home && (i === 0 || m !== monthKey(list[i - 1].date));
+                <ol className={`til-list ${home ? "is-home" : ""}`}>
+                    {list.map((t, i) => {
+                        const m = monthKey(t.learned_on);
+                        const showMonth = !home && (i === 0 || m !== monthKey(list[i - 1].learned_on));
                         return (
-                            <Fragment key={e.key}>
+                            <Fragment key={t.id}>
                                 {showMonth && <li className={`dl-month ${courier.className}`}>{m}</li>}
-                                <li>
-                                    <button
-                                        type="button"
-                                        className={`snb-entry ${e.key === activeKey ? "is-on" : ""}`}
-                                        onClick={() => onPick(e)}
-                                        aria-current={e.key === activeKey}
-                                    >
-                                        <span className={`dl-date ${courier.className}`}>{dayMonth(e.date)}</span>
-                                        <span className="snb-entry-title">{e.title}</span>
-                                        <span className="snb-entry-dots" aria-hidden="true" />
-                                        <span className={`dl-stamp is-${e.kind} ${courier.className}`}>{KIND_LABEL[e.kind]}</span>
-                                    </button>
+                                <li className="til-item">
+                                    <span className={`dl-date ${courier.className}`} title={fullDate(t.learned_on)}>
+                                        {dayMonth(t.learned_on)}
+                                    </span>
+                                    <div className="til-main">
+                                        <p className="til-text">
+                                            <Inline text={t.text} />
+                                        </p>
+                                        {t.code && <CodeBlock code={t.code} label={t.lang} tiny />}
+                                    </div>
                                 </li>
                             </Fragment>
                         );
                     })}
-                    {list.length === 0 && <li className={`snb-index-empty ${courier.className}`}>NOTHING MATCHES. TRY ANOTHER WORD.</li>}
+                    {list.length === 0 && (
+                        <li className={`snb-index-empty ${courier.className}`}>
+                            {searching ? "NOTHING MATCHES. TRY ANOTHER WORD." : "THE FIRST THING I LEARN GOES HERE."}
+                        </li>
+                    )}
                 </ol>
-
-                {notes.length > 0 && (
-                    <div className="snb-notes" role="region" aria-label="Dev notes">
-                        <span className={`snb-kicker ${courier.className}`}>DEV NOTES · {pad2(notes.length)}</span>
-                        <div className="snb-postits">
-                            {notes.slice(0, 3).map((n, i) => (
-                                <button
-                                    type="button"
-                                    key={n.key}
-                                    className={`snb-postit ${n.key === activeKey ? "is-on" : ""}`}
-                                    style={{ ["--pc" as string]: n.color || "#3A99C9", ["--rot" as string]: `${[-3, 2, -1.5][i % 3]}deg` }}
-                                    onClick={() => onPick(n)}
-                                >
-                                    <span className="snb-tape" aria-hidden="true" />
-                                    <span className={`snb-postit-type ${courier.className}`}>{(n.label || "note").toUpperCase()}</span>
-                                    <span className="snb-postit-title">{n.title}</span>
-                                    <span className={`snb-postit-date ${courier.className}`}>{dayMonth(n.date)}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
 }
 
-/* ───────────── right page: the open entry ───────────── */
+/* ───────────── right page: dev notes (wall of sticky notes, or one note open) ───────────── */
 
-function EntryPage({ entry, no }: { entry?: Entry; no: number }) {
+function NotesPage({ notes, open, setOpen, home }: { notes: Note[]; open?: Note; setOpen: (n?: Note) => void; home?: boolean }) {
     const { done, copy } = useCopy();
     return (
         <div className="snb-sheet snb-right">
             <span className="snb-holes" aria-hidden="true" />
-            {entry ? (
-                <div className="snb-body dl-open" key={entry.key}>
+            {open ? (
+                <div className="snb-body dl-open" key={open.id}>
                     <div className={`snb-entry-meta ${courier.className}`}>
-                        <span>ENTRY No. {pad2(no)}</span>
-                        <span>{fullDate(entry.date)}</span>
+                        <button type="button" className="dn-back" onClick={() => setOpen(undefined)}>
+                            <ArrowLeft size={13} strokeWidth={2.6} /> ALL NOTES
+                        </button>
+                        <span>{fullDate(open.created_at)}</span>
                     </div>
-                    <h3 className="snb-title">{entry.title}</h3>
-                    <div className="snb-badges">
-                        <span className={`dl-stamp is-${entry.kind} is-big ${courier.className}`}>{KIND_LABEL[entry.kind]}</span>
-                        {entry.lang && <span className="snb-lang">{entry.lang}</span>}
-                        {entry.label && entry.kind !== "gist" && <span className="snb-cat">{entry.label}</span>}
-                        {entry.tags.slice(0, 3).map((t) => (
-                            <span key={t} className="snb-tag">
-                                #{t}
-                            </span>
-                        ))}
-                    </div>
-
+                    <h3 className="snb-title">{open.title}</h3>
+                    <span className={`dn-type ${courier.className}`} style={{ ["--pc" as string]: open.color || "#3A99C9" }}>
+                        {(open.type || "note").toUpperCase()}
+                    </span>
                     <div className="dl-read">
-                        {entry.text && <Body text={entry.text} />}
-                        {entry.code && <CodeBlock code={entry.code} label={entry.kind === "gist" ? entry.label || entry.lang : entry.lang} />}
-                        {!entry.text && !entry.code && <p className={`snb-index-empty ${courier.className}`}>THIS PAGE IS STILL BLANK.</p>}
+                        <Body text={open.content || ""} />
                     </div>
-
-                    {(entry.url || entry.kind === "note") && (
-                        <div className="dl-actions">
-                            {entry.kind === "note" && (
-                                <button type="button" className={`dl-btn ${done ? "is-done" : ""}`} onClick={() => copy(entry.text || entry.title)}>
-                                    {done ? <Check size={14} strokeWidth={2.6} /> : <Copy size={14} strokeWidth={2.4} />}
-                                    {done ? "Copied" : "Copy note"}
-                                </button>
-                            )}
-                            {entry.url && (
-                                <a className="dl-btn" href={entry.url} target="_blank" rel="noreferrer">
-                                    Open on GitHub <ArrowUpRight size={14} strokeWidth={2.4} />
-                                </a>
-                            )}
-                        </div>
-                    )}
+                    <div className="dl-actions">
+                        <button type="button" className={`dl-btn ${done ? "is-done" : ""}`} onClick={() => copy(open.content || open.title)}>
+                            {done ? <Check size={14} strokeWidth={2.6} /> : <Copy size={14} strokeWidth={2.4} />}
+                            {done ? "Copied" : "Copy note"}
+                        </button>
+                    </div>
                 </div>
             ) : (
-                <div className="snb-body snb-blank" />
+                <div className="snb-body dl-open" key="wall">
+                    <header className="snb-index-head">
+                        <span className={`snb-kicker ${courier.className}`}>DEV NOTES · {pad2(notes.length)}</span>
+                        <h2 className="snb-index-title">Dev Notes</h2>
+                    </header>
+                    {notes.length > 0 ? (
+                        <div className={`dn-wall ${home ? "is-home" : ""}`}>
+                            {(home ? notes.slice(0, 4) : notes).map((n, i) => (
+                                <button
+                                    type="button"
+                                    key={n.id}
+                                    className="snb-postit"
+                                    style={{ ["--pc" as string]: n.color || "#3A99C9", ["--rot" as string]: `${[-2.5, 2, -1.5, 1.5, -2, 2.5][i % 6]}deg` }}
+                                    onClick={() => setOpen(n)}
+                                >
+                                    <span className="snb-tape" aria-hidden="true" />
+                                    <span className={`snb-postit-type ${courier.className}`}>{(n.type || "note").toUpperCase()}</span>
+                                    <span className="snb-postit-title">{n.title}</span>
+                                    <span className={`snb-postit-date ${courier.className}`}>{dayMonth(n.created_at)}</span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className={`snb-index-empty ${courier.className}`}>NO NOTES PINNED YET.</p>
+                    )}
+                    {home && notes.length > 4 && (
+                        <p className={`dn-more ${courier.className}`}>
+                            + {notes.length - 4} MORE IN THE <Link href="/snippets">FULL DIARY →</Link>
+                        </p>
+                    )}
+                </div>
             )}
         </div>
     );
@@ -361,34 +261,32 @@ function EntryPage({ entry, no }: { entry?: Entry; no: number }) {
 /* ───────────── the notebook ───────────── */
 
 /**
- * The Dev Log: one open spiral notebook. The left page lists notes, code snippets and GitHub
- * gists together by date (with the dev notes as sticky notes underneath); the right page is the
- * entry you picked, with any code ready to copy. `home` is the smaller homepage version.
+ * The dev diary: one open spiral notebook. Left page: "Today I Learned", short dated lines with an
+ * optional tiny code block. Right page: the dev notes as sticky notes; one opens in place to read.
+ * `home` is the smaller homepage version, which arrives shut and opens its cover once.
  */
 export default function DevNotebook({ home = false }: { home?: boolean }) {
     const BW = home ? 1080 : 1180;
     const BH = home ? 580 : 700;
-    const [entries, setEntries] = useState<Entry[]>([]);
+    const [tils, setTils] = useState<Til[]>([]);
+    const [notes, setNotes] = useState<Note[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
-    const [filter, setFilter] = useState<"all" | Kind>("all");
-    const [activeKey, setActiveKey] = useState<string>();
+    const [openNote, setOpenNote] = useState<Note>();
     const [scale, setScale] = useState(1);
     const [stack, setStack] = useState(false);
     // homepage only: the notebook arrives shut and its cover swings open once, when the section comes into view
     const [intro, setIntro] = useState<"closed" | "opening" | "open">(home ? "closed" : "open");
     const fitRef = useRef<HTMLDivElement>(null);
-    const entryRef = useRef<HTMLDivElement>(null);
+    const notesRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let live = true;
-        loadEntries()
-            .then((all) => {
+        Promise.all([getJson("/api/til"), getJson("/api/notes")])
+            .then(([t, n]) => {
                 if (!live) return;
-                setEntries(all);
-                // open the newest code entry first (it has something to copy), else the newest entry
-                const first = all.find((e) => e.kind !== "note") || all[0];
-                if (first) setActiveKey(first.key);
+                setTils(t as Til[]);
+                setNotes((n as Note[]).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)));
             })
             .finally(() => live && setLoading(false));
         return () => {
@@ -411,13 +309,15 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
         return () => window.removeEventListener("resize", fit);
     }, [loading, home, BW, BH]);
 
+    // the cover opening: once, when most of the section is on screen
     useEffect(() => {
         if (!home || loading || intro !== "closed") return;
         const el = fitRef.current;
         if (!el) return;
         if (stack || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            setIntro("open");
-            return;
+            // no opening on phones (pages stacked) or with reduced motion: straight to the open notebook
+            const id = requestAnimationFrame(() => setIntro("open"));
+            return () => cancelAnimationFrame(id);
         }
         const io = new IntersectionObserver(
             ([en]) => {
@@ -438,63 +338,32 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
         return () => window.clearTimeout(id);
     }, [intro]);
 
-    const counts = useMemo(() => {
-        const c = { all: entries.length, note: 0, code: 0, gist: 0 };
-        entries.forEach((e) => c[e.kind]++);
-        return c;
-    }, [entries]);
+    const q = search.trim().toLowerCase();
+    const shownTils = useMemo(() => {
+        if (home) return tils.slice(0, 5);
+        if (!q) return tils;
+        return tils.filter((t) => [t.text, t.code, t.lang].some((v) => (v || "").toLowerCase().includes(q)));
+    }, [tils, q, home]);
+    const shownNotes = useMemo(
+        () => (home || !q ? notes : notes.filter((n) => [n.title, n.content, n.type].some((v) => (v || "").toLowerCase().includes(q)))),
+        [notes, q, home],
+    );
 
-    const shown = useMemo(() => {
-        if (home) return entries.slice(0, 5);
-        const q = search.trim().toLowerCase();
-        return entries.filter(
-            (e) =>
-                (filter === "all" || e.kind === filter) &&
-                (!q || [e.title, e.text, e.lang, e.label, ...e.tags].some((v) => (v || "").toLowerCase().includes(q))),
-        );
-    }, [entries, filter, search, home]);
-
-    const notes = useMemo(() => entries.filter((e) => e.kind === "note").sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)), [entries]);
-    const active = entries.find((e) => e.key === activeKey);
-    // entries are numbered oldest first, like a real log
-    const activeNo = active ? entries.length - entries.indexOf(active) : 0;
-
-    const pick = useCallback(
-        (e: Entry) => {
-            setActiveKey(e.key);
-            if (stack) entryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const pickNote = useCallback(
+        (n?: Note) => {
+            setOpenNote(n);
+            if (stack) notesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         },
         [stack],
     );
 
-    // keep the open entry inside the filtered list (full page only)
+    // Esc closes an open note
     useEffect(() => {
-        if (home || !shown.length || shown.some((e) => e.key === activeKey)) return;
-        // a sticky note may be open while the list shows another kind: leave it open
-        if (active?.kind === "note" && filter !== "note" && !search) return;
-        setActiveKey(shown[0].key);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [shown]);
-
-    // ↑ / ↓ (or ← / →) walk through the log
-    useEffect(() => {
-        if (home) return;
-        const key = (e: KeyboardEvent) => {
-            const tag = (e.target as HTMLElement)?.tagName;
-            if (tag === "INPUT" || tag === "TEXTAREA") return;
-            const i = shown.findIndex((s) => s.key === activeKey);
-            if (!shown.length) return;
-            if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                e.preventDefault();
-                pick(shown[(i + 1) % shown.length]);
-            } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                e.preventDefault();
-                pick(shown[(i - 1 + shown.length) % shown.length]);
-            }
-        };
+        if (!openNote) return;
+        const key = (e: KeyboardEvent) => e.key === "Escape" && setOpenNote(undefined);
         window.addEventListener("keydown", key);
         return () => window.removeEventListener("keydown", key);
-    }, [shown, activeKey, pick, home]);
+    }, [openNote]);
 
     const book = (
         <div ref={fitRef} className={`snb-main ${home ? "is-home" : ""}`}>
@@ -526,8 +395,8 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                             <div className="dl-front" aria-hidden="true">
                                 <div className="dl-front-face">
                                     <span className={`dl-front-k ${courier.className}`}>FILE:: N°04</span>
-                                    <span className="dl-front-t">Dev Log</span>
-                                    <span className={`dl-front-s ${courier.className}`}>NOTES · CODE · GISTS</span>
+                                    <span className="dl-front-t">Dev Diary</span>
+                                    <span className={`dl-front-s ${courier.className}`}>TODAY I LEARNED · DEV NOTES</span>
                                     <span className="dl-front-logo">FVL</span>
                                 </div>
                                 {/* its inside: navy rim around a blank left page, so it lands looking like the open book */}
@@ -541,19 +410,10 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                             </div>
                         )}
                         <div className="snb-side snb-side-l">
-                            <LogPage
-                                list={shown}
-                                counts={counts}
-                                filter={filter}
-                                setFilter={home ? undefined : setFilter}
-                                activeKey={activeKey}
-                                onPick={pick}
-                                notes={notes}
-                                home={home}
-                            />
+                            <DiaryPage list={shownTils} total={tils.length} home={home} searching={!!q} />
                         </div>
-                        <div className="snb-side snb-side-r" ref={entryRef}>
-                            <EntryPage entry={active} no={activeNo} />
+                        <div className="snb-side snb-side-r" ref={notesRef}>
+                            <NotesPage notes={shownNotes} open={openNote} setOpen={pickNote} home={home} />
                         </div>
                         {!stack && (
                             <div className="snb-spiral" aria-hidden="true">
@@ -589,7 +449,7 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                 </Link>
                 <div className="snb-search">
                     <Search size={16} strokeWidth={2.4} />
-                    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the log…" aria-label="Search the log" />
+                    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search what I've learned…" aria-label="Search the diary" />
                     {search && (
                         <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
                             <X size={14} />
@@ -597,7 +457,7 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                     )}
                 </div>
                 <span className={`snb-count ${courier.className}`}>
-                    {pad2(shown.length)} / {pad2(entries.length)}
+                    {pad2(shownTils.length)} / {pad2(tils.length)}
                 </span>
             </div>
             {book}
@@ -779,127 +639,135 @@ const STYLES = `
     color: #3a7ca5;
 }
 
-/* ---- the log ---- */
-.snb-index-head { margin-bottom: 8px; }
+/* ---- page headings ---- */
+.snb-index-head { margin-bottom: 10px; flex: none; }
 .snb-index-title {
     margin: 2px 0 0;
-    font-size: 46px;
+    font-size: 44px;
     line-height: 56px;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--ink);
 }
-.dl-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
-.dl-filters button {
-    height: 28px;
-    padding: 0 11px;
-    border: 1.5px solid rgba(27, 79, 114, 0.25);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--navy);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-.dl-filters button span { opacity: 0.6; margin-left: 2px; }
-.dl-filters button:hover { border-color: var(--navy); }
-.dl-filters button.is-on { background: var(--ink); border-color: var(--ink); color: #e9f4fa; }
-.dl-filters button.is-on span { opacity: 0.75; }
-.snb-index {
+.snb-index-empty { padding: 16px 0; font-size: 12px; letter-spacing: 0.18em; color: #3a7ca5; list-style: none; }
+
+/* ---- the diary: dated lines, each with an optional tiny code block ---- */
+.til-list {
     list-style: none;
-    margin: 0 -10px;
-    padding: 0;
-    flex: 0 1 auto;
+    margin: 0 -10px 0 0;
+    padding: 0 10px 26px 0;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    /* the list fades out above the dev notes instead of cutting a row in half */
-    padding-bottom: 22px;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
-    mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+    /* fades out at the bottom of the page instead of cutting a line in half */
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
 }
-.snb-fit.is-stack .snb-index { -webkit-mask-image: none; mask-image: none; padding-bottom: 0; }
+.til-list.is-home { overflow: hidden; }
 .dl-month {
-    padding: 10px 10px 2px;
+    padding: 8px 0 4px;
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.24em;
     color: rgba(27, 79, 114, 0.55);
 }
 .dl-month:first-child { padding-top: 0; }
-.snb-entry {
-    position: relative;
+.til-item {
     display: flex;
+    gap: 14px;
+    padding: 9px 0 11px;
+    border-bottom: 1.5px dashed rgba(27, 79, 114, 0.14);
+}
+.til-item:last-child { border-bottom: 0; }
+.dl-date {
+    width: 50px;
+    flex: none;
+    padding-top: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #3a7ca5;
+}
+.til-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.til-text {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
+}
+
+/* ---- dev notes: the wall of sticky notes ---- */
+.dn-wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 16px;
+    padding: 14px 4px 10px;
+    overflow-y: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+}
+.dn-wall.is-home { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 22px; }
+.dn-wall .snb-postit { max-width: none; height: 132px; }
+.dn-wall.is-home .snb-postit { height: 118px; }
+.dn-more { margin: auto 0 0; padding-top: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #3a7ca5; }
+.dn-more a { color: var(--ink); text-decoration: none; border-bottom: 1.5px solid currentColor; opacity: 1 !important; }
+.dn-back {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    height: 38px;
-    padding: 0 10px;
+    gap: 6px;
+    padding: 0;
     border: 0;
     background: none;
-    color: var(--ink);
-    text-align: left;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
     cursor: pointer;
-    isolation: isolate;
 }
-.snb-entry::before {
-    content: "";
-    position: absolute;
-    inset: 8px 2px 6px;
-    z-index: -1;
-    border-radius: 6px 12px 8px 14px;
-    background: rgba(58, 153, 201, 0.24);
-    transform: scaleX(0) skewX(-8deg);
-    transform-origin: left center;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.snb-entry:hover::before { transform: scaleX(1) skewX(-8deg); background: rgba(58, 153, 201, 0.12); }
-.snb-entry.is-on::before { transform: scaleX(1) skewX(-8deg); background: rgba(58, 153, 201, 0.26); }
-.dl-date { width: 50px; flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #3a7ca5; }
-.snb-entry-title {
-    font-size: 15.5px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-}
-.snb-entry.is-on .snb-entry-title { font-weight: 800; }
-.snb-entry-dots {
-    flex: 1;
-    min-width: 16px;
-    height: 2px;
-    align-self: center;
-    margin-top: 6px;
-    background: radial-gradient(circle, rgba(27, 79, 114, 0.35) 1px, transparent 1.4px) 0 0 / 7px 2px repeat-x;
-}
-.snb-index-empty { padding: 16px 10px; font-size: 12px; letter-spacing: 0.18em; color: #3a7ca5; }
-
-/* kind stamps: NOTE / CODE / GIST, like an ink stamp in the margin */
-.dl-stamp {
-    --st: #1b4f72;
-    flex: none;
-    padding: 1px 6px 0;
-    border: 1.5px solid var(--st);
+.dn-back:hover { color: var(--ink); }
+.dn-type {
+    align-self: flex-start;
+    padding: 2px 9px 1px;
     border-radius: 4px;
-    font-size: 10.5px;
+    background: color-mix(in srgb, var(--pc) 22%, #fffdf6);
+    color: color-mix(in srgb, var(--pc) 70%, #0d2a42);
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 16px;
-    color: var(--st);
-    transform: rotate(-3deg);
-    opacity: 0.85;
+    letter-spacing: 0.16em;
 }
-.dl-stamp.is-note { --st: #b0641a; }
-.dl-stamp.is-code { --st: #1b4f72; }
-.dl-stamp.is-gist { --st: #2b7a4b; }
-.dl-stamp.is-big { font-size: 11.5px; padding: 2px 8px 1px; line-height: 18px; opacity: 1; }
 
-/* ---- dev notes ---- */
-.snb-notes { padding-top: 16px; border-top: 2px dashed rgba(27, 79, 114, 0.2); margin-top: auto; flex: none; }
-.snb-postits { display: flex; gap: 14px; margin-top: 14px; }
+/* the tiny code block under a TIL line */
+.snb-code.is-tiny { border-radius: 8px; box-shadow: 0 8px 14px -10px rgba(13, 42, 66, 0.5); }
+.snb-code.is-tiny .snb-code-bar { padding: 4px 6px 4px 12px; }
+.snb-code.is-tiny .dl-code-label { font-size: 10px; }
+.snb-code.is-tiny .snb-copy { height: 22px; padding: 0 9px; font-size: 11px; gap: 5px; }
+.snb-code.is-tiny pre { padding: 8px 12px 10px; font-size: 11.5px; line-height: 1.6; max-height: 170px; }
+
+/* ---- stacked (phones / small tablets) ---- */
+.snb-fit.is-stack { width: 100%; max-width: 600px; }
+.snb-fit.is-stack .snb-book { position: relative; left: 0; top: 0; width: 100%; height: auto; display: flex; flex-direction: column; gap: 18px; }
+.snb-fit.is-stack .snb-side { position: relative; width: 100%; height: auto; scroll-margin-top: 90px; }
+.snb-fit.is-stack .snb-sheet { position: relative; border-radius: 8px; box-shadow: 0 24px 36px -24px rgba(13, 42, 66, 0.5), 0 0 0 1px rgba(13, 42, 66, 0.08); --margin: 38px; }
+.snb-fit.is-stack .snb-holes { display: none; }
+.snb-fit.is-stack .snb-body, .snb-fit.is-stack .snb-right .snb-body { position: relative; inset: auto; padding: 26px 20px 24px 52px; }
+.snb-fit.is-stack .til-list { overflow: visible; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; margin-right: 0; padding-right: 0; }
+.snb-fit.is-stack .snb-index-title { font-size: 34px; line-height: 44px; }
+.snb-fit.is-stack .snb-title { font-size: 24px; line-height: 30px; }
+.snb-fit.is-stack .dl-read { overflow: visible; margin-right: 0; padding-right: 0; }
+.snb-fit.is-stack .dn-wall { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); overflow: visible; }
+.snb-fit.is-stack .snb-code pre { max-height: 360px; }
+.snb-fit.is-stack .snb-code.is-tiny pre { max-height: 200px; }
+@media (max-width: 600px) {
+    .snb-bar { flex-wrap: wrap; justify-content: center; }
+    .snb-search { order: 3; width: 100%; max-width: none; }
+    .dl-date { width: 44px; font-size: 11px; }
+    .til-item { gap: 10px; }
+    .til-text { font-size: 15px; }
+}
+
+/* ---- sticky notes ---- */
 .snb-postit {
     --pc: #3a99c9;
     position: relative;
@@ -966,27 +834,6 @@ const STYLES = `
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--ink);
-}
-.snb-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.snb-lang {
-    font-size: 10.5px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: var(--navy);
-    color: #e9f4fa;
-}
-.snb-cat { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(13, 42, 66, 0.5); margin-right: 4px; }
-.snb-tag {
-    padding: 2px 9px;
-    border: 1.5px solid rgba(27, 79, 114, 0.3);
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--navy);
-    background: rgba(255, 255, 255, 0.7);
 }
 .dl-read {
     flex: 1;
@@ -1103,32 +950,6 @@ const STYLES = `
     transform: rotate(-8deg);
 }
 
-/* ---- stacked (phones / small tablets) ---- */
-.snb-fit.is-stack { width: 100%; max-width: 600px; }
-.snb-fit.is-stack .snb-book { position: relative; left: 0; top: 0; width: 100%; height: auto; display: flex; flex-direction: column; gap: 18px; }
-.snb-fit.is-stack .snb-side { position: relative; width: 100%; height: auto; scroll-margin-top: 90px; }
-.snb-fit.is-stack .snb-sheet { position: relative; border-radius: 8px; box-shadow: 0 24px 36px -24px rgba(13, 42, 66, 0.5), 0 0 0 1px rgba(13, 42, 66, 0.08); --margin: 38px; }
-.snb-fit.is-stack .snb-holes { display: none; }
-.snb-fit.is-stack .snb-body, .snb-fit.is-stack .snb-right .snb-body { position: relative; inset: auto; padding: 26px 20px 24px 52px; }
-.snb-fit.is-stack .snb-index { overflow: visible; }
-.snb-fit.is-stack .snb-entry { height: auto; min-height: 42px; padding-top: 8px; padding-bottom: 8px; align-items: flex-start; }
-.snb-fit.is-stack .snb-entry::before { inset: 4px 2px; }
-.snb-fit.is-stack .snb-entry-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; flex: 1; }
-.snb-fit.is-stack .snb-entry-dots { display: none; }
-.snb-fit.is-stack .dl-date, .snb-fit.is-stack .dl-stamp { margin-top: 2px; }
-.snb-fit.is-stack .snb-index-title { font-size: 38px; }
-.snb-fit.is-stack .snb-title { font-size: 24px; line-height: 30px; }
-.snb-fit.is-stack .dl-read { overflow: visible; margin-right: 0; padding-right: 0; }
-.snb-fit.is-stack .snb-notes { margin-top: 20px; }
-.snb-fit.is-stack .snb-code pre { max-height: 360px; }
-.snb-fit.is-stack .snb-postits { flex-wrap: wrap; }
-.snb-fit.is-stack .snb-postit { flex: 1 1 120px; }
-@media (max-width: 600px) {
-    .snb-bar { flex-wrap: wrap; justify-content: center; }
-    .snb-search { order: 3; width: 100%; max-width: none; }
-    .dl-date { width: 46px; font-size: 11px; }
-}
-
 /* ---- homepage opening: shut and centred → grows to full size → the cover swings open ---- */
 .dl-intro .snb-book { perspective: 2600px; }
 .dl-intro.is-closed .snb-book {
@@ -1238,9 +1059,11 @@ const STYLES = `
 :root.dark .snb-loading,
 :root.dark .snb-kicker,
 :root.dark .dl-date,
+:root.dark .dn-more,
 :root.dark .snb-index-empty,
 :root.dark .snb-entry-meta { color: #8fbbd8; }
 :root.dark .dl-month { color: rgba(143, 187, 216, 0.6); }
+:root.dark .til-item { border-color: rgba(143, 187, 216, 0.14); }
 :root.dark .snb-sheet {
     background-image:
         linear-gradient(90deg, transparent 0, transparent var(--margin), rgba(143, 187, 216, 0.28) var(--margin), rgba(143, 187, 216, 0.28) calc(var(--margin) + 1px), transparent calc(var(--margin) + 1px)),
@@ -1250,19 +1073,9 @@ const STYLES = `
 :root.dark .snb-left { box-shadow: inset -22px 0 26px -22px rgba(0, 0, 0, 0.85); }
 :root.dark .snb-right { box-shadow: inset 22px 0 26px -22px rgba(0, 0, 0, 0.85); }
 :root.dark .snb-holes { background: radial-gradient(circle, #050709 0 3px, transparent 3.5px) 0 0 / 8px 22.6px repeat-y; }
-:root.dark .snb-entry-dots { background: radial-gradient(circle, rgba(143, 187, 216, 0.35) 1px, transparent 1.4px) 0 0 / 7px 2px repeat-x; }
-:root.dark .snb-notes { border-color: rgba(255, 255, 255, 0.12); }
-:root.dark .snb-cat { color: rgba(233, 238, 242, 0.45); }
-:root.dark .snb-tag,
-:root.dark .dl-filters button { border-color: rgba(143, 187, 216, 0.35); background: rgba(143, 187, 216, 0.08); }
-:root.dark .dl-filters button.is-on { background: var(--ink); border-color: var(--ink); color: #0d2a42; }
 :root.dark .dl-text p { color: #b9c7d2; }
 :root.dark .dl-inline { background: rgba(143, 187, 216, 0.14); }
-:root.dark .dl-stamp.is-note { --st: #f0b46e; }
-:root.dark .dl-stamp.is-code { --st: #8fbbd8; }
-:root.dark .dl-stamp.is-gist { --st: #7fd1a0; }
 :root.dark .dl-btn:hover { color: #0d2a42; }
 :root.dark .snb-fit.is-stack .snb-sheet { box-shadow: 0 24px 36px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.07); }
 :root.dark .snb-code { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 22px -14px rgba(0, 0, 0, 0.9); }
-:root.dark .snb-lang { color: #0d2a42; }
 `;

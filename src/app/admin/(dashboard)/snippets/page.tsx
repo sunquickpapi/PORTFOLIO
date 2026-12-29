@@ -1,21 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Code, Sparkles, X, Save, ChevronDown, ChevronRight, StickyNote } from "lucide-react";
+import { Plus, Edit, Trash2, Lightbulb, Sparkles, X, Save, StickyNote, Code } from "lucide-react";
 
-interface Snippet {
+interface Til {
     id: string;
-    title: string;
-    description: string;
-    code: string;
-    language: string;
-    category: string;
-    tags: string;
-    preview_image_url?: string;
-    playground_url?: string;
-    integration_vanilla?: string;
-    integration_react?: string;
+    learned_on: string;
+    text: string;
+    code: string | null;
+    lang: string | null;
 }
+
+const TIL_LANGS = ["", "css", "html", "javascript", "typescript", "tsx", "python", "swift", "sql", "bash"];
+// today as yyyy-mm-dd in your own time zone
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const emptyTil = () => ({ learned_on: today(), text: "", code: "", lang: "" });
 
 interface Note {
     id: string;
@@ -32,8 +31,12 @@ const NOTE_COLORS = ["#3A99C9", "#22c55e", "#f97316", "#7c3aed", "#ef4444", "#ea
 const NOTE_TYPE_ICONS: Record<string, string> = { idea: "💡", bug: "🐛", todo: "✅", learning: "📚", reminder: "🔔", general: "📝" };
 
 export default function SnippetsPage() {
-    const [snippets, setSnippets] = useState<Snippet[]>([]);
-    const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
+    const [tils, setTils] = useState<Til[]>([]);
+    const [tilForm, setTilForm] = useState(emptyTil);
+    const [tilEditing, setTilEditing] = useState<string | null>(null);
+    const [tilSaving, setTilSaving] = useState(false);
+    const [tilError, setTilError] = useState<string | null>(null);
+    const [tilShowCode, setTilShowCode] = useState(false);
     const [notes, setNotes] = useState<Note[]>([]);
     const [showNoteModal, setShowNoteModal] = useState(false);
     const [editingNote, setEditingNote] = useState<Note | null>(null);
@@ -42,23 +45,6 @@ export default function SnippetsPage() {
     const [noteFormData, setNoteFormData] = useState({ title: "", content: "", type: "general", color: "#3A99C9", pinned: false });
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<"list" | "notes">("list");
-    const [showModal, setShowModal] = useState(false);
-    const [editingSnippet, setEditingSnippet] = useState<Snippet | null>(null);
-    const [formLoading, setFormLoading] = useState(false);
-    const [formError, setFormError] = useState<string | null>(null);
-
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        code: "",
-        language: "javascript",
-        category: "utility",
-        tags: "",
-        preview_image_url: "",
-        playground_url: "",
-        integration_vanilla: "",
-        integration_react: "",
-    });
 
     useEffect(() => {
         fetchData();
@@ -68,12 +54,12 @@ export default function SnippetsPage() {
         setLoading(true);
         try {
             const [snipRes, notesRes] = await Promise.all([
-                fetch("/api/snippets"),
+                fetch("/api/til"),
                 fetch("/api/notes")
             ]);
-            const snipData = await snipRes.json();
+            const tilData = await snipRes.json();
             const notesData = await notesRes.json();
-            setSnippets(snipData);
+            if (Array.isArray(tilData)) setTils(tilData);
             if (Array.isArray(notesData)) setNotes(notesData);
         } catch (error) {
             console.error("Error fetching data:", error);
@@ -82,107 +68,58 @@ export default function SnippetsPage() {
         }
     };
 
-    const fetchSnippets = async () => {
-        try {
-            const res = await fetch("/api/snippets");
-            const data = await res.json();
-            setSnippets(data);
-        } catch (error) {
-            console.error("Error fetching snippets:", error);
-        }
+    // ---- Today I Learned: one quick form, add or edit in place ----
+    const resetTil = () => {
+        setTilEditing(null);
+        setTilForm(emptyTil());
+        setTilShowCode(false);
+        setTilError(null);
     };
 
-    const handleOpenAddModal = () => {
-        setEditingSnippet(null);
-        setFormError(null);
-        setFormData({
-            title: "",
-            description: "",
-            code: "",
-            language: "javascript",
-            category: "utility",
-            tags: "",
-            preview_image_url: "",
-            playground_url: "",
-            integration_vanilla: "",
-            integration_react: "",
-        });
-        setShowModal(true);
-    };
-
-    const handleOpenEditModal = (snippet: Snippet) => {
-        setEditingSnippet(snippet);
-        setFormError(null);
-        setFormData({
-            title: snippet.title,
-            description: snippet.description || "",
-            code: snippet.code,
-            language: snippet.language,
-            category: snippet.category || "utility",
-            tags: snippet.tags || "",
-            preview_image_url: snippet.preview_image_url || "",
-            playground_url: snippet.playground_url || "",
-            integration_vanilla: snippet.integration_vanilla || "",
-            integration_react: snippet.integration_react || "",
-        });
-        setShowModal(true);
-    };
-
-    const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this snippet?")) return;
-        try {
-            const res = await fetch(`/api/snippets/${id}`, { method: "DELETE" });
-            if (res.ok) {
-                setSnippets(snippets.filter((s) => s.id !== id));
-            }
-        } catch (error) {
-            console.error("Error deleting snippet:", error);
-        }
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
+    const saveTil = async (e: React.FormEvent) => {
         e.preventDefault();
-        setFormLoading(true);
-        setFormError(null);
-
+        if (!tilForm.text.trim()) return setTilError("Write what you learned first.");
+        setTilSaving(true);
+        setTilError(null);
         try {
-            const res = await fetch(
-                editingSnippet ? `/api/snippets/${editingSnippet.id}` : "/api/snippets",
-                {
-                    method: editingSnippet ? "PUT" : "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(formData),
-                }
-            );
-
-            if (res.ok) {
-                setShowModal(false);
-                fetchSnippets();
-            } else {
-                const errData = await res.json();
-                setFormError(errData.error || "Failed to save snippet. Please verify your database connection.");
-            }
-        } catch (error: any) {
-            console.error("Error saving snippet:", error);
-            setFormError(error.message || "An unexpected network error occurred.");
+            const res = await fetch(tilEditing ? `/api/til/${tilEditing}` : "/api/til", {
+                method: tilEditing ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...tilForm, code: tilShowCode ? tilForm.code : "" }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Could not save it. Try again.");
+            const list = await fetch("/api/til").then((r) => r.json());
+            if (Array.isArray(list)) setTils(list);
+            resetTil();
+        } catch (err) {
+            setTilError(err instanceof Error ? err.message : "Could not save it. Try again.");
         } finally {
-            setFormLoading(false);
+            setTilSaving(false);
         }
     };
 
-    const toggleCategory = (cat: string) => {
-        setExpandedCategories((prev) => ({
-            ...prev,
-            [cat]: !prev[cat],
-        }));
+    const editTil = (t: Til) => {
+        setTilEditing(t.id);
+        setTilForm({ learned_on: t.learned_on, text: t.text, code: t.code || "", lang: t.lang || "" });
+        setTilShowCode(!!t.code);
+        setTilError(null);
+        window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    const categories = Array.from(new Set(snippets.map((s) => s.category || "utility")));
+    const deleteTil = async (t: Til) => {
+        if (!confirm(`Delete "${t.text.slice(0, 60)}"?`)) return;
+        const res = await fetch(`/api/til/${t.id}`, { method: "DELETE" });
+        if (res.ok) {
+            setTils(tils.filter((x) => x.id !== t.id));
+            if (tilEditing === t.id) resetTil();
+        }
+    };
 
     if (loading) return (
         <div className="loading-state">
             <div className="spinner"></div>
-            <span>Syncing Code Library...</span>
+            <span>Opening the diary...</span>
             <style jsx>{`
                 .loading-state {
                     display: flex;
@@ -216,15 +153,15 @@ export default function SnippetsPage() {
                 <div className="header-top">
                     <div className="header-badge">
                         <Sparkles size={15} style={{ marginRight: '6px' }} />
-                        Code Library
+                        Dev Diary
                     </div>
                 </div>
                 <div className="title-row">
                     <h1 className="page-title">
-                        Manage <span className="gradient-text">Snippets</span>
+                        Manage <span className="gradient-text">Dev Diary</span>
                     </h1>
                 </div>
-                <p className="page-subtitle">Code snippets and dev notes for the Dev Log. Your public GitHub Gists show up there automatically.</p>
+                <p className="page-subtitle">Short Today I Learned lines and your Dev Notes, shown in the notebook on the Snippets page and the homepage.</p>
             </header>
 
             <div className="content-container">
@@ -235,8 +172,8 @@ export default function SnippetsPage() {
                             onClick={() => setActiveTab("list")}
                             className={`tab-item ${activeTab === "list" ? "active" : ""}`}
                         >
-                            <Code size={24} />
-                            <span>Code Snippets</span>
+                            <Lightbulb size={24} />
+                            <span>Today I Learned</span>
                             {activeTab === "list" && <div className="tab-indicator" />}
                         </button>
                         <button
@@ -250,89 +187,128 @@ export default function SnippetsPage() {
                     </div>
                 </div>
 
-                {/* Tab: Code Snippets List */}
+                {/* Tab: Today I Learned */}
                 {activeTab === "list" && (
                     <>
-                        <div className="top-actions">
-                            <button
-                                onClick={handleOpenAddModal}
-                                id="btn-add-snippet"
-                                className="btn-premium-add"
-                            >
-                                <Plus size={22} />
-                                <span>Add New Snippet</span>
-                            </button>
-                        </div>
-
-                        <div className="snippets-list-section">
-                            {categories.length === 0 ? (
-                                <div className="glass-section">
-                                    <div className="section-header">
-                                        <div className="section-title-box">
-                                            <Code size={22} color="#1B4F72" />
-                                            <h2 className="section-title">All Code Snippets</h2>
-                                        </div>
-                                        <span className="item-count">0 Snippets</span>
+                        <form onSubmit={saveTil} className="glass-section mb-8 til-quick">
+                            <div className="section-header">
+                                <div className="section-title-box">
+                                    <Lightbulb size={22} color="#1B4F72" />
+                                    <h2 className="section-title">{tilEditing ? "Edit entry" : "What did you learn?"}</h2>
+                                </div>
+                                {tilEditing && (
+                                    <button type="button" onClick={resetTil} className="btn-premium-cancel">
+                                        <X size={16} />
+                                        <span>Cancel edit</span>
+                                    </button>
+                                )}
+                            </div>
+                            <div className="til-quick-body">
+                                {tilError && <div className="form-error-msg">{tilError}</div>}
+                                <div className="til-quick-row">
+                                    <div className="form-group til-date">
+                                        <label className="input-label">Date</label>
+                                        <input
+                                            type="date"
+                                            className="premium-input"
+                                            value={tilForm.learned_on}
+                                            onChange={(e) => setTilForm({ ...tilForm, learned_on: e.target.value })}
+                                        />
                                     </div>
-                                    <div className="empty-state">
-                                        <Code size={64} className="empty-icon" />
-                                        <p>No snippets found. Click the button above to add one!</p>
+                                    <div className="form-group til-line">
+                                        <label className="input-label">One line (wrap code in `backticks`)</label>
+                                        <input
+                                            autoFocus
+                                            className="premium-input font-bold"
+                                            placeholder="e.g. CSS `text-wrap: balance` fixes ugly headings"
+                                            value={tilForm.text}
+                                            maxLength={220}
+                                            onChange={(e) => setTilForm({ ...tilForm, text: e.target.value })}
+                                        />
                                     </div>
                                 </div>
-                            ) : (
-                                <div className="categories-stack">
-                                    {categories.map((cat) => {
-                                        const filteredSnippets = snippets.filter((s) => (s.category || "utility") === cat);
-                                        const isExpanded = !!expandedCategories[cat];
-                                        return (
-                                            <div key={cat} className="glass-section category-section">
-                                                <div 
-                                                    className="section-header cursor-pointer select-none hover:bg-slate-50/50 transition-colors duration-150"
-                                                    onClick={() => toggleCategory(cat)}
-                                                    style={{ cursor: "pointer", borderBottom: isExpanded ? "1px solid rgba(0,0,0,0.03)" : "none" }}
-                                                >
-                                                    <div className="section-title-box">
-                                                        {isExpanded ? <ChevronDown size={16} color="#1B4F72" /> : <ChevronRight size={16} color="#1B4F72" />}
-                                                        <h2 className="section-title" style={{ textTransform: 'capitalize' }}>{cat}</h2>
-                                                    </div>
-                                                    <span className="item-count">
-                                                        {filteredSnippets.length} Snippets
-                                                    </span>
-                                                </div>
+                                {tilShowCode ? (
+                                    <div className="til-code-box">
+                                        <div className="til-quick-row">
+                                            <div className="form-group til-date">
+                                                <label className="input-label">Language</label>
+                                                <select className="premium-input" value={tilForm.lang} onChange={(e) => setTilForm({ ...tilForm, lang: e.target.value })}>
+                                                    {TIL_LANGS.map((l) => (
+                                                        <option key={l} value={l}>
+                                                            {l || "—"}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="form-group til-line">
+                                                <label className="input-label">Tiny code (a few lines)</label>
+                                                <textarea
+                                                    rows={4}
+                                                    className="premium-input font-mono"
+                                                    placeholder="h1 { text-wrap: balance; }"
+                                                    value={tilForm.code}
+                                                    onChange={(e) => setTilForm({ ...tilForm, code: e.target.value })}
+                                                    style={{ fontFamily: "monospace", tabSize: 2 }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <button type="button" className="til-link" onClick={() => setTilShowCode(false)}>
+                                            Remove code
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button type="button" className="til-link" onClick={() => setTilShowCode(true)}>
+                                        <Code size={14} /> Add a tiny code block (optional)
+                                    </button>
+                                )}
+                                <div className="form-actions">
+                                    <button type="submit" disabled={tilSaving} className="btn-premium-save">
+                                        <Save size={16} />
+                                        <span>{tilSaving ? "Saving..." : tilEditing ? "Save changes" : "Add to diary"}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
 
-                                                {isExpanded && (
-                                                    <div className="snippets-grid">
-                                                        {filteredSnippets.map((snippet) => (
-                                                            <div key={snippet.id} className="snippet-card">
-                                                                <div className="card-info">
-                                                                    <div className="title-group">
-                                                                        <span className="lang-tag">{snippet.language}</span>
-                                                                        <h3 className="snippet-title">{snippet.title}</h3>
-                                                                    </div>
-                                                                    <p className="snippet-desc">{snippet.description}</p>
-                                                                    {snippet.tags && (
-                                                                        <div className="tags-container">
-                                                                            {snippet.tags.split(",").map((tag) => (
-                                                                                <span key={tag} className="tag">#{tag.trim()}</span>
-                                                                            ))}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                <div className="card-actions">
-                                                                    <button onClick={() => handleOpenEditModal(snippet)} className="icon-btn edit" title="Edit Snippet">
-                                                                        <Edit size={18} />
-                                                                    </button>
-                                                                    <button onClick={() => handleDelete(snippet.id)} className="icon-btn delete" title="Delete Snippet">
-                                                                        <Trash2 size={18} />
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
+                        <div className="glass-section mb-8">
+                            <div className="section-header">
+                                <div className="section-title-box">
+                                    <Lightbulb size={22} color="#1B4F72" />
+                                    <h2 className="section-title">Diary</h2>
+                                </div>
+                                <span className="item-count">{tils.length} Entries</span>
+                            </div>
+                            {tils.length === 0 ? (
+                                <div className="empty-state">
+                                    <Lightbulb size={64} className="empty-icon" />
+                                    <p>Nothing yet. Your first line goes in the form above.</p>
+                                </div>
+                            ) : (
+                                <div className="til-rows">
+                                    {tils.map((t) => (
+                                        <div key={t.id} className={`til-row ${tilEditing === t.id ? "is-editing" : ""}`}>
+                                            <span className="til-row-date">
+                                                {new Date(`${t.learned_on}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                                            </span>
+                                            <div className="til-row-main">
+                                                <p className="til-row-text">{t.text}</p>
+                                                {t.code && (
+                                                    <pre className="til-row-code">
+                                                        {t.lang && <span className="lang-tag">{t.lang}</span>}
+                                                        {t.code}
+                                                    </pre>
                                                 )}
                                             </div>
-                                        );
-                                    })}
+                                            <div className="card-actions">
+                                                <button onClick={() => editTil(t)} className="icon-btn edit" title="Edit entry">
+                                                    <Edit size={18} />
+                                                </button>
+                                                <button onClick={() => deleteTil(t)} className="icon-btn delete" title="Delete entry">
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             )}
                         </div>
@@ -402,115 +378,6 @@ export default function SnippetsPage() {
                     </>
                 )}
             </div>
-
-            {/* Snippet Form Modal */}
-            {showModal && (
-                <div className="modal-overlay">
-                    <div className="modal-card glass-modal">
-                        <div className="modal-header">
-                            <div className="header-title">
-                                <Code size={20} />
-                                <h3>{editingSnippet ? "Edit Snippet" : "Add New Snippet"}</h3>
-                            </div>
-                            <button onClick={() => setShowModal(false)} className="close-btn">
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <form onSubmit={handleSubmit} className="modal-form">
-                            {formError && (
-                                <div className="form-error-msg">
-                                    ⚠️ {formError}
-                                </div>
-                            )}
-                            <div className="form-group">
-                                <label className="input-label">Title</label>
-                                <input
-                                    type="text"
-                                    required
-                                    placeholder="e.g., Debounce Helper Function"
-                                    className="premium-input font-bold"
-                                    value={formData.title}
-                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="input-label">Description</label>
-                                <input
-                                    type="text"
-                                    placeholder="Brief description of what this code does"
-                                    className="premium-input"
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                />
-                            </div>
-                            <div className="form-group-row">
-                                <div className="form-group half">
-                                    <label className="input-label">Language</label>
-                                    <select
-                                        className="premium-input"
-                                        value={formData.language}
-                                        onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                                    >
-                                        <option value="javascript">JavaScript</option>
-                                        <option value="typescript">TypeScript</option>
-                                        <option value="python">Python</option>
-                                        <option value="css">CSS</option>
-                                        <option value="html">HTML</option>
-                                        <option value="bash">Bash</option>
-                                        <option value="sql">SQL</option>
-                                        <option value="json">JSON</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </div>
-                                <div className="form-group half">
-                                    <label className="input-label">Category</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder="e.g., utility, hook, animation..."
-                                        className="premium-input"
-                                        value={formData.category}
-                                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-                            <div className="form-group">
-                                <label className="input-label">Tags (Comma separated)</label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g., hooks, utility, styling"
-                                    className="premium-input"
-                                    value={formData.tags}
-                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                                />
-                            </div>
-
-                            <div className="form-group code-group">
-                                <label className="input-label">Code Block</label>
-                                <textarea
-                                    required
-                                    rows={12}
-                                    placeholder="Paste code here..."
-                                    className="premium-input font-mono"
-                                    value={formData.code}
-                                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                                    style={{ fontFamily: "monospace", tabSize: 2 }}
-                                />
-                            </div>
-                            <div className="form-actions">
-                                <button type="button" onClick={() => setShowModal(false)} className="btn-premium-cancel">
-                                    <X size={16} />
-                                    <span>Cancel</span>
-                                </button>
-                                <button type="submit" disabled={formLoading} className="btn-premium-save">
-                                    <Save size={16} />
-                                    <span>{formLoading ? "Saving..." : "Save Snippet"}</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
 
             {/* Note Form Modal */}
             {showNoteModal && (
@@ -621,6 +488,133 @@ export default function SnippetsPage() {
                     min-height: calc(100vh - 80px);
                 }
 
+                /* ---- Today I Learned tab ---- */
+                .til-quick-body {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 1rem;
+                    padding: 1.25rem 1.5rem 1.5rem;
+                }
+                .til-quick-row {
+                    display: flex;
+                    gap: 1rem;
+                    align-items: flex-start;
+                }
+                .til-date {
+                    flex: 0 0 180px;
+                }
+                .til-line {
+                    flex: 1;
+                    min-width: 0;
+                }
+                .til-code-box {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.5rem;
+                }
+                .til-link {
+                    align-self: flex-start;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 0;
+                    border: 0;
+                    background: none;
+                    color: #1b4f72;
+                    font-size: 0.85rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    text-decoration: underline;
+                    text-underline-offset: 3px;
+                }
+                .til-quick .form-actions {
+                    margin-top: 0;
+                    padding-top: 0;
+                    border-top: 0;
+                }
+                .til-rows {
+                    display: flex;
+                    flex-direction: column;
+                }
+                .til-row {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 1rem;
+                    padding: 1rem 1.5rem;
+                    border-top: 1px dashed rgba(27, 79, 114, 0.15);
+                }
+                .til-row .card-actions {
+                    width: auto;
+                    flex: none;
+                    padding-top: 0;
+                    border-top: 0;
+                }
+                .til-row.is-editing {
+                    background: rgba(58, 153, 201, 0.08);
+                }
+                .til-row-date {
+                    flex: 0 0 110px;
+                    padding-top: 2px;
+                    font-family: "Courier New", Courier, monospace;
+                    font-size: 0.8rem;
+                    font-weight: 700;
+                    letter-spacing: 0.08em;
+                    text-transform: uppercase;
+                    color: #3a7ca5;
+                }
+                .til-row-main {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.5rem;
+                }
+                .til-row-text {
+                    margin: 0;
+                    font-weight: 700;
+                    color: #0d2a42;
+                    word-break: break-word;
+                }
+                .til-row-code {
+                    margin: 0;
+                    padding: 0.6rem 0.8rem;
+                    border-radius: 8px;
+                    background: #0d2a42;
+                    color: #dce9f2;
+                    font-size: 0.78rem;
+                    line-height: 1.55;
+                    max-height: 140px;
+                    overflow: auto;
+                    white-space: pre;
+                }
+                .til-row-code .lang-tag {
+                    display: block;
+                    width: fit-content;
+                    margin: 0 0 0.45rem;
+                    background: rgba(143, 187, 216, 0.16);
+                    color: #8fbbd8;
+                    font-family: inherit;
+                }
+                :global(.admin-dark-mode) .til-row-text {
+                    color: #e9eef2;
+                }
+                :global(.admin-dark-mode) .til-row {
+                    border-color: rgba(255, 255, 255, 0.08);
+                }
+                :global(.admin-dark-mode) .til-link {
+                    color: #8fbbd8;
+                }
+                @media (max-width: 700px) {
+                    .til-quick-row,
+                    .til-row {
+                        flex-direction: column;
+                    }
+                    .til-date,
+                    .til-row-date {
+                        flex: none;
+                        width: 100%;
+                    }
+                }
                 .form-error-msg {
                     background: rgba(239, 68, 68, 0.08);
                     border: 1px solid rgba(239, 68, 68, 0.2);
