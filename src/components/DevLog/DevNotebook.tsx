@@ -94,6 +94,9 @@ const dayMonth = (d: string) => new Date(d).toLocaleDateString("en-US", { month:
 const fullDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase();
 const monthKey = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
 
+const CLOSED_K = 0.84; // the shut notebook is drawn a bit smaller
+const INTRO_MS = 2300; // the whole opening, start to finish
+
 const KIND_LABEL: Record<Kind, string> = { note: "NOTE", code: "CODE", gist: "GIST" };
 const FILTERS: { id: "all" | Kind; label: string }[] = [
     { id: "all", label: "All" },
@@ -372,6 +375,8 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
     const [activeKey, setActiveKey] = useState<string>();
     const [scale, setScale] = useState(1);
     const [stack, setStack] = useState(false);
+    // homepage only: the notebook arrives shut and its cover swings open once, when the section comes into view
+    const [intro, setIntro] = useState<"closed" | "opening" | "open">(home ? "closed" : "open");
     const fitRef = useRef<HTMLDivElement>(null);
     const entryRef = useRef<HTMLDivElement>(null);
 
@@ -405,6 +410,33 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
         window.addEventListener("resize", fit);
         return () => window.removeEventListener("resize", fit);
     }, [loading, home, BW, BH]);
+
+    useEffect(() => {
+        if (!home || loading || intro !== "closed") return;
+        const el = fitRef.current;
+        if (!el) return;
+        if (stack || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            setIntro("open");
+            return;
+        }
+        const io = new IntersectionObserver(
+            ([en]) => {
+                if (!en.isIntersecting) return;
+                io.disconnect();
+                setIntro("opening");
+            },
+            { threshold: 0.45 },
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, [home, loading, stack, intro]);
+
+    // once the cover has landed, the plain open notebook takes over
+    useEffect(() => {
+        if (intro !== "opening") return;
+        const id = window.setTimeout(() => setIntro("open"), INTRO_MS + 500);
+        return () => window.clearTimeout(id);
+    }, [intro]);
 
     const counts = useMemo(() => {
         const c = { all: entries.length, note: 0, code: 0, gist: 0 };
@@ -470,15 +502,44 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                 <p className={`snb-loading ${courier.className}`}>OPENING THE NOTEBOOK…</p>
             ) : (
                 <div
-                    className={`snb-fit ${stack ? "is-stack" : ""}`}
+                    className={`snb-fit ${stack ? "is-stack" : ""} ${!stack && intro !== "open" ? `dl-intro is-${intro}` : ""}`}
                     style={
                         stack
                             ? undefined
-                            : { height: (BH + 24) * scale, width: (BW + 24) * scale, ["--bw" as string]: `${BW}px`, ["--bh" as string]: `${BH}px` }
+                            : {
+                                  height: (BH + 24) * scale,
+                                  width: (BW + 24) * scale,
+                                  ["--bw" as string]: `${BW}px`,
+                                  ["--bh" as string]: `${BH}px`,
+                                  // shut, only the right half (the front cover) is there: drawn smaller and
+                                  // centred, then it grows and the spread eases into place as it opens
+                                  ["--cx" as string]: `${Math.round(BW * scale * (0.5 - 0.75 * CLOSED_K))}px`,
+                                  ["--cy" as string]: `${Math.round(((1 - CLOSED_K) * BH * scale) / 2)}px`,
+                                  ["--mx" as string]: `${Math.round(-0.25 * BW * scale)}px`,
+                              }
                     }
                 >
                     <div className="snb-book" data-no-ripple style={stack ? undefined : { transform: `scale(${scale})` }}>
                         {!stack && <div className="snb-cover" aria-hidden="true" />}
+                        {!stack && intro !== "open" && (
+                            // the front cover: shut over the right-hand page, it swings open over the spine
+                            <div className="dl-front" aria-hidden="true">
+                                <div className="dl-front-face">
+                                    <span className={`dl-front-k ${courier.className}`}>FILE:: N°04</span>
+                                    <span className="dl-front-t">Dev Log</span>
+                                    <span className={`dl-front-s ${courier.className}`}>NOTES · CODE · GISTS</span>
+                                    <span className="dl-front-logo">FVL</span>
+                                </div>
+                                {/* its inside: navy rim around a blank left page, so it lands looking like the open book */}
+                                <div className="dl-front-back">
+                                    <div className="dl-front-page">
+                                        <div className="snb-sheet snb-left">
+                                            <span className="snb-holes" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                         <div className="snb-side snb-side-l">
                             <LogPage
                                 list={shown}
@@ -1067,6 +1128,92 @@ const STYLES = `
     .snb-search { order: 3; width: 100%; max-width: none; }
     .dl-date { width: 46px; font-size: 11px; }
 }
+
+/* ---- homepage opening: shut and centred → grows to full size → the cover swings open ---- */
+.dl-intro .snb-book { perspective: 2600px; }
+.dl-intro.is-closed .snb-book {
+    translate: var(--cx) var(--cy);
+    scale: ${CLOSED_K};
+}
+.dl-intro.is-opening .snb-book { animation: dl-arrive ${INTRO_MS}ms both; }
+@keyframes dl-arrive {
+    0%, 12% {
+        translate: var(--cx) var(--cy);
+        scale: ${CLOSED_K};
+        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    42% {
+        translate: var(--mx) 0;
+        scale: 1;
+        animation-timing-function: cubic-bezier(0.55, 0.05, 0.3, 1);
+    }
+    100% { translate: 0 0; scale: 1; }
+}
+.dl-front {
+    position: absolute;
+    top: -10px;
+    bottom: -12px;
+    left: calc(var(--bw) / 2);
+    width: calc(var(--bw) / 2 + 11px);
+    z-index: 20;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+    transition: transform 1.25s cubic-bezier(0.55, 0.05, 0.3, 1) ${Math.round(INTRO_MS * 0.42)}ms;
+}
+.dl-intro.is-opening .dl-front { transform: rotateY(-180deg); }
+.dl-front-face,
+.dl-front-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 4px 12px 12px 4px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+.dl-front-face {
+    display: flex;
+    flex-direction: column;
+    padding: 64px 56px 48px 72px;
+    color: #e9f4fa;
+    background: radial-gradient(120% 70% at 85% 10%, rgba(70, 193, 230, 0.18), transparent 60%),
+        linear-gradient(160deg, #1f4663 0%, #0d2a42 60%, #0a2135 100%);
+    box-shadow: inset 8px 0 12px -8px rgba(0, 0, 0, 0.5), 0 40px 60px -30px rgba(13, 42, 66, 0.6);
+}
+.dl-front-face::before {
+    content: "";
+    position: absolute;
+    inset: 22px 22px 22px 30px;
+    border: 1.5px dashed rgba(233, 244, 250, 0.28);
+    border-radius: 10px;
+    pointer-events: none;
+}
+.dl-front-k { font-size: 13px; font-weight: 700; letter-spacing: 0.24em; color: #8fc3dc; }
+.dl-front-t { margin-top: 18px; font-size: 64px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.dl-front-s { margin-top: 16px; font-size: 12.5px; letter-spacing: 0.22em; color: rgba(233, 244, 250, 0.65); }
+.dl-front-logo {
+    margin-top: auto;
+    align-self: flex-end;
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: rgba(233, 244, 250, 0.22);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.dl-front-back {
+    transform: rotateY(180deg);
+    border-radius: 12px 4px 4px 12px;
+    background: linear-gradient(200deg, #1b3d57 0%, #0d2a42 70%);
+}
+/* the blank page inside the cover lines up with the real left page once it lands */
+.dl-front-page { position: absolute; left: 11px; top: 10px; width: calc((var(--bw) - 40px) / 2); height: var(--bh); }
+/* once it has landed, the real left half takes over and its entries fade in through it */
+.dl-intro.is-opening .dl-front-back { opacity: 0; transition: opacity 0.45s ease ${INTRO_MS}ms; }
+/* shut, only the right half of the book exists: the back cover's left half and the left page appear as it lands */
+.dl-intro .snb-cover { transition: clip-path 0s linear ${INTRO_MS}ms; }
+.dl-intro.is-closed .snb-cover { clip-path: inset(-40px -40px -40px 50%); }
+.dl-intro.is-opening .snb-cover { clip-path: inset(-40px -40px -40px 0); }
+.dl-intro .snb-side-l { transition: opacity 0s linear ${INTRO_MS}ms; }
+.dl-intro.is-closed .snb-side-l { opacity: 0; }
+.dl-intro.is-closed .snb-spiral, .dl-intro.is-opening .snb-spiral { z-index: 21; }
 
 @media (prefers-reduced-motion: reduce) {
     .dl-open, .snb-fit { animation: none; }
