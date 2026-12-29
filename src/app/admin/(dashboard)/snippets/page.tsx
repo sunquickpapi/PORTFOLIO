@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Lightbulb, Sparkles, X, Save, StickyNote, Code } from "lucide-react";
+import { Plus, Edit, Trash2, Lightbulb, Sparkles, X, Save, StickyNote, Code, Eye, Lock } from "lucide-react";
 
 interface Til {
     id: string;
@@ -23,6 +23,7 @@ interface Note {
     type: string;
     color: string;
     pinned: boolean;
+    is_public?: boolean;
     created_at?: string;
 }
 
@@ -42,7 +43,7 @@ export default function SnippetsPage() {
     const [editingNote, setEditingNote] = useState<Note | null>(null);
     const [noteFormLoading, setNoteFormLoading] = useState(false);
     const [noteFormError, setNoteFormError] = useState<string | null>(null);
-    const [noteFormData, setNoteFormData] = useState({ title: "", content: "", type: "general", color: "#3A99C9", pinned: false });
+    const [noteFormData, setNoteFormData] = useState({ title: "", content: "", type: "general", color: "#3A99C9", pinned: false, is_public: true });
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<"list" | "notes">("list");
 
@@ -319,7 +320,7 @@ export default function SnippetsPage() {
                 {activeTab === "notes" && (
                     <>
                         <div className="top-actions">
-                            <button onClick={() => { setEditingNote(null); setNoteFormError(null); setNoteFormData({ title: "", content: "", type: "general", color: "#3A99C9", pinned: false }); setShowNoteModal(true); }} className="btn-premium-add">
+                            <button onClick={() => { setEditingNote(null); setNoteFormError(null); setNoteFormData({ title: "", content: "", type: "general", color: "#3A99C9", pinned: false, is_public: true }); setShowNoteModal(true); }} className="btn-premium-add">
                                 <Plus size={22} />
                                 <span>Add New Note</span>
                             </button>
@@ -349,15 +350,36 @@ export default function SnippetsPage() {
                                                         {NOTE_TYPE_ICONS[note.type] || "📝"} {note.type}
                                                     </span>
                                                     {note.pinned && <span className="lang-tag" style={{ background: 'rgba(234, 179, 8, 0.1)', color: '#eab308', marginLeft: '0.25rem' }}>📌 Pinned</span>}
+                                                    <span className={`lang-tag vis-tag ${note.is_public === false ? "is-private" : "is-public"}`}>
+                                                        {note.is_public === false ? <Lock size={11} /> : <Eye size={11} />}
+                                                        {note.is_public === false ? "Private" : "Public"}
+                                                    </span>
                                                 </div>
                                                 <h3 className="snippet-title">{note.title}</h3>
                                                 {note.content && <p className="snippet-desc">{note.content}</p>}
                                             </div>
                                             <div className="card-actions">
+                                                <button
+                                                    onClick={async () => {
+                                                        const next = note.is_public === false;
+                                                        setNotes(notes.map((n) => (n.id === note.id ? { ...n, is_public: next } : n)));
+                                                        const res = await fetch(`/api/notes/${note.id}`, {
+                                                            method: "PUT",
+                                                            headers: { "Content-Type": "application/json" },
+                                                            body: JSON.stringify({ is_public: next }),
+                                                        });
+                                                        if (!res.ok) setNotes((all) => all.map((n) => (n.id === note.id ? { ...n, is_public: !next } : n)));
+                                                    }}
+                                                    className={`icon-btn vis-btn ${note.is_public === false ? "is-private" : ""}`}
+                                                    title={note.is_public === false ? "Private: visitors see the title only. Click to make public" : "Public: visitors can read it. Click to make private"}
+                                                    aria-label={note.is_public === false ? "Make note public" : "Make note private"}
+                                                >
+                                                    {note.is_public === false ? <Lock size={18} /> : <Eye size={18} />}
+                                                </button>
                                                 <button onClick={() => {
                                                     setEditingNote(note);
                                                     setNoteFormError(null);
-                                                    setNoteFormData({ title: note.title, content: note.content || "", type: note.type, color: note.color || "#3A99C9", pinned: note.pinned });
+                                                    setNoteFormData({ title: note.title, content: note.content || "", type: note.type, color: note.color || "#3A99C9", pinned: note.pinned, is_public: note.is_public !== false });
                                                     setShowNoteModal(true);
                                                 }} className="icon-btn edit" title="Edit Note">
                                                     <Edit size={18} />
@@ -467,6 +489,31 @@ export default function SnippetsPage() {
                                     <span className="input-label" style={{ margin: 0 }}>📌 Pin this note</span>
                                 </label>
                             </div>
+                            <div className="form-group">
+                                <span className="input-label">Who can read it</span>
+                                <div className="vis-switch" role="radiogroup" aria-label="Who can read it">
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={noteFormData.is_public}
+                                        className={noteFormData.is_public ? "is-on" : ""}
+                                        onClick={() => setNoteFormData({ ...noteFormData, is_public: true })}
+                                    >
+                                        <Eye size={15} /> Public
+                                        <small>Visitors open it and read everything</small>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={!noteFormData.is_public}
+                                        className={!noteFormData.is_public ? "is-on" : ""}
+                                        onClick={() => setNoteFormData({ ...noteFormData, is_public: false })}
+                                    >
+                                        <Lock size={15} /> Private
+                                        <small>Visitors only see the title</small>
+                                    </button>
+                                </div>
+                            </div>
                             <div className="form-actions">
                                 <button type="button" onClick={() => setShowNoteModal(false)} className="btn-premium-cancel"><X size={16} /><span>Cancel</span></button>
                                 <button type="submit" disabled={noteFormLoading} className="btn-premium-save"><Save size={16} /><span>{noteFormLoading ? "Saving..." : "Save Note"}</span></button>
@@ -486,6 +533,72 @@ export default function SnippetsPage() {
                     position: relative;
                     width: 100%;
                     min-height: calc(100vh - 80px);
+                }
+
+                /* ---- note visibility ---- */
+                .vis-tag {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    margin-left: 0.25rem;
+                }
+                .vis-tag.is-public {
+                    background: rgba(34, 197, 94, 0.1);
+                    color: #15803d;
+                }
+                .vis-tag.is-private {
+                    background: rgba(100, 116, 139, 0.12);
+                    color: #475569;
+                }
+                .vis-btn.is-private {
+                    color: #475569;
+                }
+                .vis-switch {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 0.6rem;
+                }
+                .vis-switch button {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 0.7rem 0.9rem;
+                    border-radius: 12px;
+                    border: 1.5px solid rgba(27, 79, 114, 0.18);
+                    background: rgba(255, 255, 255, 0.6);
+                    color: #1b4f72;
+                    font-weight: 800;
+                    font-size: 0.9rem;
+                    text-align: left;
+                    cursor: pointer;
+                    transition: border-color 0.2s ease, background 0.2s ease;
+                }
+                .vis-switch button small {
+                    flex-basis: 100%;
+                    font-weight: 600;
+                    font-size: 0.75rem;
+                    color: #64748b;
+                }
+                .vis-switch button.is-on {
+                    border-color: #1b4f72;
+                    background: rgba(27, 79, 114, 0.08);
+                }
+                :global(.admin-dark-mode) .vis-switch button {
+                    background: rgba(255, 255, 255, 0.04);
+                    border-color: rgba(255, 255, 255, 0.12);
+                    color: #cfe0ec;
+                }
+                :global(.admin-dark-mode) .vis-switch button.is-on {
+                    border-color: #8fbbd8;
+                    background: rgba(143, 187, 216, 0.12);
+                }
+                :global(.admin-dark-mode) .vis-switch button small {
+                    color: #93a5b3;
+                }
+                :global(.admin-dark-mode) .vis-tag.is-private,
+                :global(.admin-dark-mode) .vis-btn.is-private {
+                    color: #b9c7d2;
                 }
 
                 /* ---- Today I Learned tab ---- */

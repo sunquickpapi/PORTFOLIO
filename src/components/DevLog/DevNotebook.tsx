@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Courier_Prime, JetBrains_Mono } from "next/font/google";
-import { ArrowLeft, Check, Copy, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Lock, Search, X } from "lucide-react";
 import { highlight } from "@/lib/highlight";
 import PixelField from "@/components/Home/PixelField";
 
@@ -27,6 +27,7 @@ export interface Note {
     type: string;
     color: string;
     pinned: boolean;
+    is_public?: boolean;
     created_at: string;
 }
 
@@ -192,78 +193,238 @@ function DiaryPage({ list, total, home, searching }: { list: Til[]; total: numbe
     );
 }
 
-/* ───────────── right page: dev notes (wall of sticky notes, or one note open) ───────────── */
+/* ───────────── full page, left: the index of entries ───────────── */
 
-function NotesPage({ notes, open, setOpen, home }: { notes: Note[]; open?: Note; setOpen: (n?: Note) => void; home?: boolean }) {
-    const { done, copy } = useCopy();
+const plain = (t: string) => t.replace(/`([^`]+)`/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1");
+
+function IndexPage({
+    list,
+    total,
+    activeId,
+    onPick,
+    searching,
+}: {
+    list: Til[];
+    total: number;
+    activeId?: string;
+    onPick: (t: Til) => void;
+    searching: boolean;
+}) {
+    return (
+        <div className="snb-sheet snb-left">
+            <span className="snb-holes" aria-hidden="true" />
+            <div className="snb-body">
+                <header className="snb-index-head">
+                    <span className={`snb-kicker ${courier.className}`}>DEV DIARY · VOL. 01 · {pad2(total)} ENTRIES</span>
+                    <h2 className="snb-index-title">Index</h2>
+                </header>
+                <ol className="snb-index">
+                    {list.map((t, i) => (
+                        <li key={t.id}>
+                            <button
+                                type="button"
+                                className={`snb-entry ${t.id === activeId ? "is-on" : ""}`}
+                                onClick={() => onPick(t)}
+                                aria-current={t.id === activeId}
+                            >
+                                <span className={`snb-entry-no ${courier.className}`}>{pad2(i + 1)}</span>
+                                <span className="snb-entry-title">{plain(t.text)}</span>
+                                <span className="snb-entry-dots" aria-hidden="true" />
+                                <span className={`snb-entry-tag ${courier.className}`}>{t.lang ? t.lang.toUpperCase() : dayMonth(t.learned_on)}</span>
+                            </button>
+                        </li>
+                    ))}
+                    {list.length === 0 && (
+                        <li className={`snb-index-empty ${courier.className}`}>
+                            {searching ? "NOTHING MATCHES. TRY ANOTHER WORD." : "THE FIRST THING I LEARN GOES HERE."}
+                        </li>
+                    )}
+                </ol>
+            </div>
+        </div>
+    );
+}
+
+/* ───────────── full page, right: the whole entry ───────────── */
+
+function EntryPage({ entry, no, count, onStep }: { entry?: Til; no: number; count: number; onStep: (dir: 1 | -1) => void }) {
     return (
         <div className="snb-sheet snb-right">
             <span className="snb-holes" aria-hidden="true" />
-            {open ? (
-                <div className="snb-body dl-open" key={open.id}>
+            {entry ? (
+                <div className="snb-body dl-open" key={entry.id}>
                     <div className={`snb-entry-meta ${courier.className}`}>
-                        <button type="button" className="dn-back" onClick={() => setOpen(undefined)}>
-                            <ArrowLeft size={13} strokeWidth={2.6} /> ALL NOTES
-                        </button>
-                        <span>{fullDate(open.created_at)}</span>
+                        <span>ENTRY No. {pad2(no)}</span>
+                        <span>{fullDate(entry.learned_on)}</span>
                     </div>
-                    <h3 className="snb-title">{open.title}</h3>
-                    <span className={`dn-type ${courier.className}`} style={{ ["--pc" as string]: open.color || "#3A99C9" }}>
-                        {(open.type || "note").toUpperCase()}
-                    </span>
-                    <div className="dl-read">
-                        <Body text={open.content || ""} />
-                    </div>
-                    <div className="dl-actions">
-                        <button type="button" className={`dl-btn ${done ? "is-done" : ""}`} onClick={() => copy(open.content || open.title)}>
-                            {done ? <Check size={14} strokeWidth={2.6} /> : <Copy size={14} strokeWidth={2.4} />}
-                            {done ? "Copied" : "Copy note"}
-                        </button>
-                    </div>
+                    <span className={`til-kicker ${courier.className}`}>TODAY I LEARNED</span>
+                    <h3 className="til-big">
+                        <Inline text={entry.text} />
+                    </h3>
+                    {entry.code && (
+                        <div className="dl-read">
+                            <CodeBlock code={entry.code} label={entry.lang} />
+                        </div>
+                    )}
+                    {count > 1 && (
+                        <nav className={`til-nav ${courier.className}`} aria-label="Entries">
+                            <button type="button" onClick={() => onStep(-1)} aria-label="Previous entry">
+                                <ArrowLeft size={14} strokeWidth={2.6} /> PREV
+                            </button>
+                            <span>
+                                {pad2(no)} / {pad2(count)}
+                            </span>
+                            <button type="button" onClick={() => onStep(1)} aria-label="Next entry">
+                                NEXT <ArrowRight size={14} strokeWidth={2.6} />
+                            </button>
+                        </nav>
+                    )}
                 </div>
             ) : (
-                <div className="snb-body dl-open" key="wall">
-                    <header className="snb-index-head">
-                        <span className={`snb-kicker ${courier.className}`}>DEV NOTES · {pad2(notes.length)}</span>
-                        <h2 className="snb-index-title">Dev Notes</h2>
-                    </header>
-                    {notes.length > 0 ? (
-                        <div className={`dn-wall ${home ? "is-home" : ""}`}>
-                            {(home ? notes.slice(0, 4) : notes).map((n, i) => (
-                                <button
-                                    type="button"
-                                    key={n.id}
-                                    className="snb-postit"
-                                    style={{ ["--pc" as string]: n.color || "#3A99C9", ["--rot" as string]: `${[-2.5, 2, -1.5, 1.5, -2, 2.5][i % 6]}deg` }}
-                                    onClick={() => setOpen(n)}
-                                >
-                                    <span className="snb-tape" aria-hidden="true" />
-                                    <span className={`snb-postit-type ${courier.className}`}>{(n.type || "note").toUpperCase()}</span>
-                                    <span className="snb-postit-title">{n.title}</span>
-                                    <span className={`snb-postit-date ${courier.className}`}>{dayMonth(n.created_at)}</span>
-                                </button>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className={`snb-index-empty ${courier.className}`}>NO NOTES PINNED YET.</p>
-                    )}
-                    {home && notes.length > 4 && (
-                        <p className={`dn-more ${courier.className}`}>
-                            + {notes.length - 4} MORE IN THE <Link href="/snippets">FULL DIARY →</Link>
-                        </p>
-                    )}
-                </div>
+                <div className="snb-body snb-blank" />
             )}
+        </div>
+    );
+}
+
+/* ───────────── dev notes: sticky notes, a popup for public ones, a lock for private ones ───────────── */
+
+const isPrivate = (n: Note) => n.is_public === false;
+
+/** One sticky note. Private ones show a padlock and, when tapped, flash a lock instead of opening. */
+function Sticky({
+    note,
+    rot,
+    style,
+    className = "",
+    onOpen,
+}: {
+    note: Note;
+    rot: number;
+    style?: React.CSSProperties;
+    className?: string;
+    onOpen: (n: Note) => void;
+}) {
+    const [locked, setLocked] = useState(0);
+    useEffect(() => {
+        if (!locked) return;
+        const id = window.setTimeout(() => setLocked(0), 1400);
+        return () => window.clearTimeout(id);
+    }, [locked]);
+    const priv = isPrivate(note);
+    return (
+        <button
+            type="button"
+            className={`snb-postit ${priv ? "is-private" : ""} ${className}`}
+            style={{ ...style, ["--pc" as string]: note.color || "#3A99C9", ["--rot" as string]: `${rot}deg` }}
+            onClick={() => (priv ? setLocked(Date.now()) : onOpen(note))}
+            aria-label={priv ? `${note.title} (private note)` : `Open note: ${note.title}`}
+        >
+            <span className="snb-tape" aria-hidden="true" />
+            <span className={`snb-postit-type ${courier.className}`}>
+                {(note.type || "note").toUpperCase()}
+                {priv && <Lock size={11} strokeWidth={2.6} className="snb-postit-lock" aria-hidden="true" />}
+            </span>
+            <span className="snb-postit-title">{note.title}</span>
+            <span className={`snb-postit-date ${courier.className}`}>{dayMonth(note.created_at)}</span>
+            {locked > 0 && (
+                <span key={locked} className="np-lock" role="status">
+                    <span className="np-lock-badge">
+                        <Lock size={20} strokeWidth={2.6} />
+                    </span>
+                    <span className={`np-lock-text ${courier.className}`}>PRIVATE NOTE</span>
+                </span>
+            )}
+        </button>
+    );
+}
+
+/** A public note opened: the sticky note grows into a big one with the whole text. */
+function NotePopup({ note, onClose }: { note: Note; onClose: () => void }) {
+    const { done, copy } = useCopy();
+    useEffect(() => {
+        const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+        window.addEventListener("keydown", key);
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            window.removeEventListener("keydown", key);
+            document.body.style.overflow = prev;
+        };
+    }, [onClose]);
+    return (
+        <div className="np-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label={note.title}>
+            <div className="np-card" style={{ ["--pc" as string]: note.color || "#3A99C9" }} onClick={(e) => e.stopPropagation()}>
+                <span className="snb-tape np-tape" aria-hidden="true" />
+                <button type="button" className="np-close" onClick={onClose} aria-label="Close note">
+                    <X size={18} strokeWidth={2.6} />
+                </button>
+                <div className={`np-meta ${courier.className}`}>
+                    <span>{(note.type || "note").toUpperCase()}</span>
+                    <span>{fullDate(note.created_at)}</span>
+                </div>
+                <h3 className="np-title">{note.title}</h3>
+                <div className="np-body">
+                    <Body text={note.content || ""} />
+                </div>
+                <div className="np-actions">
+                    <button type="button" className={`dl-btn ${done ? "is-done" : ""}`} onClick={() => copy(note.content || note.title)}>
+                        {done ? <Check size={14} strokeWidth={2.6} /> : <Copy size={14} strokeWidth={2.4} />}
+                        {done ? "Copied" : "Copy note"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// a steady "random" number for a note (same spot and tilt on every visit)
+const seeded = (key: string, salt: number) => {
+    let h = 2166136261 ^ salt;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+    return ((h >>> 0) % 10000) / 10000;
+};
+
+/* ───────────── homepage, right: dev notes on the page ───────────── */
+
+function NotesPage({ notes, onOpen }: { notes: Note[]; onOpen: (n: Note) => void }) {
+    return (
+        <div className="snb-sheet snb-right">
+            <span className="snb-holes" aria-hidden="true" />
+            <div className="snb-body">
+                <header className="snb-index-head">
+                    <span className={`snb-kicker ${courier.className}`}>DEV NOTES · {pad2(notes.length)}</span>
+                    <h2 className="snb-index-title">Dev Notes</h2>
+                </header>
+                {notes.length > 0 ? (
+                    <div className="dn-wall is-home">
+                        {notes.slice(0, 4).map((n, i) => (
+                            <Sticky key={n.id} note={n} rot={[-2.5, 2, -1.5, 1.5][i % 4]} onOpen={onOpen} />
+                        ))}
+                    </div>
+                ) : (
+                    <p className={`snb-index-empty ${courier.className}`}>NO NOTES PINNED YET.</p>
+                )}
+                {notes.length > 4 && (
+                    <p className={`dn-more ${courier.className}`}>
+                        + {notes.length - 4} MORE ON THE <Link href="/snippets">DIARY PAGE →</Link>
+                    </p>
+                )}
+            </div>
         </div>
     );
 }
 
 /* ───────────── the notebook ───────────── */
 
+const NOTE = 150; // a desk sticky note, in px
+const SIDE_MIN = 1180; // from this width the notes sit beside the book; narrower, under it
+
 /**
- * The dev diary: one open spiral notebook. Left page: "Today I Learned", short dated lines with an
- * optional tiny code block. Right page: the dev notes as sticky notes; one opens in place to read.
- * `home` is the smaller homepage version, which arrives shut and opens its cover once.
+ * The dev diary. Full page: an open spiral notebook with the index of "Today I Learned" entries on
+ * the left page and the picked entry in full on the right, with the dev notes scattered on the desk
+ * around it. Homepage (`home`): the latest lines on the left page and the notes on the right, and
+ * the notebook arrives shut and opens its cover once.
  */
 export default function DevNotebook({ home = false }: { home?: boolean }) {
     const BW = home ? 1080 : 1180;
@@ -272,13 +433,15 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
     const [notes, setNotes] = useState<Note[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
-    const [openNote, setOpenNote] = useState<Note>();
+    const [activeId, setActiveId] = useState<string>();
+    const [popup, setPopup] = useState<Note>();
     const [scale, setScale] = useState(1);
     const [stack, setStack] = useState(false);
+    const [deskW, setDeskW] = useState(0);
     // homepage only: the notebook arrives shut and its cover swings open once, when the section comes into view
     const [intro, setIntro] = useState<"closed" | "opening" | "open">(home ? "closed" : "open");
     const fitRef = useRef<HTMLDivElement>(null);
-    const notesRef = useRef<HTMLDivElement>(null);
+    const entryRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let live = true;
@@ -294,13 +457,16 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
         };
     }, []);
 
-    // fit the notebook to the space; narrow screens stack the two pages instead
+    // fit the notebook to the space (leaving room on the desk for the notes); narrow screens stack the pages
     useEffect(() => {
         const fit = () => {
             const narrow = window.innerWidth < 900;
             setStack(narrow);
+            const W = fitRef.current?.clientWidth || window.innerWidth;
+            setDeskW(W);
             if (narrow) return;
-            const w = (fitRef.current?.clientWidth || window.innerWidth) - 24;
+            const side = !home && W >= SIDE_MIN;
+            const w = W - 24 - (side ? 2 * (NOTE + 34) : 0);
             const room = home ? window.innerHeight - 124 - 40 - 130 : window.innerHeight - 130;
             setScale(Math.max(0.55, Math.min(1, w / (BW + 24), room / (BH + 24))));
         };
@@ -344,94 +510,194 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
         if (!q) return tils;
         return tils.filter((t) => [t.text, t.code, t.lang].some((v) => (v || "").toLowerCase().includes(q)));
     }, [tils, q, home]);
-    const shownNotes = useMemo(
-        () => (home || !q ? notes : notes.filter((n) => [n.title, n.content, n.type].some((v) => (v || "").toLowerCase().includes(q)))),
-        [notes, q, home],
-    );
 
-    const pickNote = useCallback(
-        (n?: Note) => {
-            setOpenNote(n);
-            if (stack) notesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const active = shownTils.find((t) => t.id === activeId) || shownTils[0];
+    const activeIdx = active ? shownTils.indexOf(active) : -1;
+
+    const pick = useCallback(
+        (t: Til) => {
+            setActiveId(t.id);
+            if (stack) entryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         },
         [stack],
     );
+    const step = useCallback(
+        (dir: 1 | -1) => {
+            if (!shownTils.length) return;
+            const i = Math.max(0, activeIdx);
+            setActiveId(shownTils[(i + dir + shownTils.length) % shownTils.length].id);
+        },
+        [shownTils, activeIdx],
+    );
 
-    // Esc closes an open note
+    // ↑ / ↓ walk through the index (full page)
     useEffect(() => {
-        if (!openNote) return;
-        const key = (e: KeyboardEvent) => e.key === "Escape" && setOpenNote(undefined);
+        if (home || popup) return;
+        const key = (e: KeyboardEvent) => {
+            const tag = (e.target as HTMLElement)?.tagName;
+            if (tag === "INPUT" || tag === "TEXTAREA") return;
+            if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                e.preventDefault();
+                step(1);
+            } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                step(-1);
+            }
+        };
         window.addEventListener("keydown", key);
         return () => window.removeEventListener("keydown", key);
-    }, [openNote]);
+    }, [home, popup, step]);
+
+    // where each dev note lies on the desk: beside the book on wide screens, in a loose row under it otherwise
+    const bookW = (BW + 24) * scale;
+    const bookH = (BH + 24) * scale;
+    const sideMode = !home && !stack && deskW >= SIDE_MIN;
+    const desk = useMemo(() => {
+        if (home || stack || !notes.length || !deskW) return { spots: [] as { x: number; y: number; r: number }[], below: 0 };
+        const left = (deskW - bookW) / 2;
+        if (sideMode) {
+            const sides = [notes.filter((_, i) => i % 2 === 0), notes.filter((_, i) => i % 2 === 1)];
+            const spots: { x: number; y: number; r: number }[] = [];
+            notes.forEach((n, i) => {
+                const side = i % 2;
+                const k = Math.floor(i / 2);
+                const per = sides[side].length;
+                const slot = bookH / per;
+                const jx = seeded(n.id, 1) * 46 - 18; // a little onto the cover sometimes
+                const jy = (seeded(n.id, 2) - 0.5) * Math.min(60, slot * 0.5);
+                const x = side === 0 ? left - NOTE - 16 + jx : left + bookW + 16 - jx;
+                const y = 34 + k * slot + (slot - NOTE) / 2 + jy;
+                spots.push({ x, y: Math.max(8, y), r: seeded(n.id, 3) * 16 - 8 });
+            });
+            return { spots, below: 0 };
+        }
+        // under the book: a loose, slightly overlapping row (wrapping if there are many)
+        const gap = 18;
+        const perRow = Math.max(1, Math.floor((deskW - 40) / (NOTE + gap)));
+        const rows = Math.ceil(notes.length / perRow);
+        const spots = notes.map((n, i) => {
+            const row = Math.floor(i / perRow);
+            const inRow = Math.min(perRow, notes.length - row * perRow);
+            const rowW = inRow * NOTE + (inRow - 1) * gap;
+            const col = i % perRow;
+            return {
+                x: (deskW - rowW) / 2 + col * (NOTE + gap) + (seeded(n.id, 1) - 0.5) * 14,
+                y: 34 + bookH + 34 + row * (NOTE + 26) + (seeded(n.id, 2) - 0.5) * 18,
+                r: seeded(n.id, 3) * 14 - 7,
+            };
+        });
+        return { spots, below: rows * (NOTE + 26) + 30 };
+    }, [home, stack, notes, deskW, bookW, bookH, sideMode]);
 
     const book = (
-        <div ref={fitRef} className={`snb-main ${home ? "is-home" : ""}`}>
+        <div ref={fitRef} className={`snb-main ${home ? "is-home" : ""}`} style={desk.below ? { paddingBottom: 40 + desk.below } : undefined}>
             {loading ? (
                 <p className={`snb-loading ${courier.className}`}>OPENING THE NOTEBOOK…</p>
             ) : (
-                <div
-                    className={`snb-fit ${stack ? "is-stack" : ""} ${!stack && intro !== "open" ? `dl-intro is-${intro}` : ""}`}
-                    style={
-                        stack
-                            ? undefined
-                            : {
-                                  height: (BH + 24) * scale,
-                                  width: (BW + 24) * scale,
-                                  ["--bw" as string]: `${BW}px`,
-                                  ["--bh" as string]: `${BH}px`,
-                                  // shut, only the right half (the front cover) is there: drawn smaller and
-                                  // centred, then it grows and the spread eases into place as it opens
-                                  ["--cx" as string]: `${Math.round(BW * scale * (0.5 - 0.75 * CLOSED_K))}px`,
-                                  ["--cy" as string]: `${Math.round(((1 - CLOSED_K) * BH * scale) / 2)}px`,
-                                  ["--mx" as string]: `${Math.round(-0.25 * BW * scale)}px`,
-                              }
-                    }
-                >
-                    <div className="snb-book" data-no-ripple style={stack ? undefined : { transform: `scale(${scale})` }}>
-                        {!stack && <div className="snb-cover" aria-hidden="true" />}
-                        {!stack && intro !== "open" && (
-                            // the front cover: shut over the right-hand page, it swings open over the spine
-                            <div className="dl-front" aria-hidden="true">
-                                <div className="dl-front-face">
-                                    <span className={`dl-front-k ${courier.className}`}>FILE:: N°04</span>
-                                    <span className="dl-front-t">Dev Diary</span>
-                                    <span className={`dl-front-s ${courier.className}`}>TODAY I LEARNED · DEV NOTES</span>
-                                    <span className="dl-front-logo">FVL</span>
-                                </div>
-                                {/* its inside: navy rim around a blank left page, so it lands looking like the open book */}
-                                <div className="dl-front-back">
-                                    <div className="dl-front-page">
-                                        <div className="snb-sheet snb-left">
-                                            <span className="snb-holes" />
+                <>
+                    <div
+                        className={`snb-fit ${stack ? "is-stack" : ""} ${!stack && intro !== "open" ? `dl-intro is-${intro}` : ""}`}
+                        style={
+                            stack
+                                ? undefined
+                                : {
+                                      height: bookH,
+                                      width: bookW,
+                                      ["--bw" as string]: `${BW}px`,
+                                      ["--bh" as string]: `${BH}px`,
+                                      // shut, only the right half (the front cover) is there: drawn smaller and
+                                      // centred, then it grows and the spread eases into place as it opens
+                                      ["--cx" as string]: `${Math.round(BW * scale * (0.5 - 0.75 * CLOSED_K))}px`,
+                                      ["--cy" as string]: `${Math.round(((1 - CLOSED_K) * BH * scale) / 2)}px`,
+                                      ["--mx" as string]: `${Math.round(-0.25 * BW * scale)}px`,
+                                  }
+                        }
+                    >
+                        <div className="snb-book" data-no-ripple style={stack ? undefined : { transform: `scale(${scale})` }}>
+                            {!stack && <div className="snb-cover" aria-hidden="true" />}
+                            {!stack && intro !== "open" && (
+                                // the front cover: shut over the right-hand page, it swings open over the spine
+                                <div className="dl-front" aria-hidden="true">
+                                    <div className="dl-front-face">
+                                        <span className={`dl-front-k ${courier.className}`}>FILE:: N°04</span>
+                                        <span className="dl-front-t">Dev Diary</span>
+                                        <span className={`dl-front-s ${courier.className}`}>TODAY I LEARNED · DEV NOTES</span>
+                                        <span className="dl-front-logo">FVL</span>
+                                    </div>
+                                    {/* its inside: navy rim around a blank left page, so it lands looking like the open book */}
+                                    <div className="dl-front-back">
+                                        <div className="dl-front-page">
+                                            <div className="snb-sheet snb-left">
+                                                <span className="snb-holes" />
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
+                            )}
+                            <div className="snb-side snb-side-l">
+                                {home ? (
+                                    <DiaryPage list={shownTils} total={tils.length} home />
+                                ) : (
+                                    <IndexPage list={shownTils} total={tils.length} activeId={active?.id} onPick={pick} searching={!!q} />
+                                )}
                             </div>
-                        )}
-                        <div className="snb-side snb-side-l">
-                            <DiaryPage list={shownTils} total={tils.length} home={home} searching={!!q} />
-                        </div>
-                        <div className="snb-side snb-side-r" ref={notesRef}>
-                            <NotesPage notes={shownNotes} open={openNote} setOpen={pickNote} home={home} />
-                        </div>
-                        {!stack && (
-                            <div className="snb-spiral" aria-hidden="true">
-                                {Array.from({ length: Math.round(BH / 23) }).map((_, i) => (
-                                    <span key={i} className="snb-coil" />
-                                ))}
+                            <div className="snb-side snb-side-r" ref={entryRef}>
+                                {home ? (
+                                    <NotesPage notes={notes} onOpen={setPopup} />
+                                ) : (
+                                    <EntryPage entry={active} no={activeIdx + 1} count={shownTils.length} onStep={step} />
+                                )}
                             </div>
-                        )}
+                            {!stack && (
+                                <div className="snb-spiral" aria-hidden="true">
+                                    {Array.from({ length: Math.round(BH / 23) }).map((_, i) => (
+                                        <span key={i} className="snb-coil" />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
+
+                    {/* full page: the dev notes lie on the desk around the notebook */}
+                    {!home &&
+                        notes.length > 0 &&
+                        (stack ? (
+                            <section className="desk-pile" aria-label="Dev notes">
+                                <span className={`snb-kicker ${courier.className}`}>DEV NOTES · {pad2(notes.length)}</span>
+                                <div className="desk-pile-notes">
+                                    {notes.map((n) => (
+                                        <Sticky key={n.id} note={n} rot={seeded(n.id, 3) * 10 - 5} onOpen={setPopup} />
+                                    ))}
+                                </div>
+                            </section>
+                        ) : (
+                            <div className="desk-notes" aria-label="Dev notes" role="region">
+                                {notes.map((n, i) =>
+                                    desk.spots[i] ? (
+                                        <Sticky
+                                            key={n.id}
+                                            note={n}
+                                            rot={desk.spots[i].r}
+                                            className="is-desk"
+                                            style={{ left: desk.spots[i].x, top: desk.spots[i].y, animationDelay: `${0.5 + i * 0.09}s` }}
+                                            onOpen={setPopup}
+                                        />
+                                    ) : null,
+                                )}
+                            </div>
+                        ))}
+                </>
             )}
         </div>
     );
+
+    const overlay = popup && <NotePopup note={popup} onClose={() => setPopup(undefined)} />;
 
     if (home)
         return (
             <>
                 {book}
+                {overlay}
                 <style jsx global>
                     {STYLES}
                 </style>
@@ -461,6 +727,7 @@ export default function DevNotebook({ home = false }: { home?: boolean }) {
                 </span>
             </div>
             {book}
+            {overlay}
             <style jsx global>
                 {STYLES}
             </style>
@@ -714,29 +981,6 @@ const STYLES = `
 .dn-wall.is-home .snb-postit { height: 118px; }
 .dn-more { margin: auto 0 0; padding-top: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #3a7ca5; }
 .dn-more a { color: var(--ink); text-decoration: none; border-bottom: 1.5px solid currentColor; opacity: 1 !important; }
-.dn-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    cursor: pointer;
-}
-.dn-back:hover { color: var(--ink); }
-.dn-type {
-    align-self: flex-start;
-    padding: 2px 9px 1px;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--pc) 22%, #fffdf6);
-    color: color-mix(in srgb, var(--pc) 70%, #0d2a42);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-}
 
 /* the tiny code block under a TIL line */
 .snb-code.is-tiny { border-radius: 8px; box-shadow: 0 8px 14px -10px rgba(13, 42, 66, 0.5); }
@@ -1040,6 +1284,251 @@ const STYLES = `
     .dl-open, .snb-fit { animation: none; }
 }
 
+/* ---- full page, left: the index ---- */
+.snb-index {
+    list-style: none;
+    margin: 0 -10px;
+    padding: 0 0 24px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+}
+.snb-entry {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    isolation: isolate;
+}
+/* a marker-pen highlight sweeps in under the open entry */
+.snb-entry::before {
+    content: "";
+    position: absolute;
+    inset: 7px 2px 5px;
+    z-index: -1;
+    border-radius: 6px 12px 8px 14px;
+    background: rgba(58, 153, 201, 0.24);
+    transform: scaleX(0) skewX(-8deg);
+    transform-origin: left center;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.snb-entry:hover::before { transform: scaleX(1) skewX(-8deg); background: rgba(58, 153, 201, 0.12); }
+.snb-entry.is-on::before { transform: scaleX(1) skewX(-8deg); background: rgba(58, 153, 201, 0.26); }
+.snb-entry-no { width: 26px; flex: none; font-size: 14px; font-weight: 700; color: #3a7ca5; }
+.snb-entry-title { font-size: 16.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.snb-entry.is-on .snb-entry-title { font-weight: 800; }
+.snb-entry-dots {
+    flex: 1;
+    min-width: 18px;
+    height: 2px;
+    margin-top: 8px;
+    background: radial-gradient(circle, rgba(27, 79, 114, 0.35) 1px, transparent 1.4px) 0 0 / 7px 2px repeat-x;
+}
+.snb-entry-tag { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--navy); }
+
+/* ---- full page, right: the whole entry ---- */
+.til-kicker { margin-top: 18px; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; color: #b0641a; }
+.til-big {
+    margin: 8px 0 0;
+    font-size: 28px;
+    line-height: 1.32;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    word-break: break-word;
+    text-wrap: pretty;
+}
+.til-big .dl-inline { font-size: 0.78em; padding: 2px 8px; }
+.til-nav {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 2px dashed rgba(27, 79, 114, 0.18);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #3a7ca5;
+}
+.til-nav button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1.5px solid rgba(27, 79, 114, 0.25);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--ink);
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.til-nav button:hover { background: var(--ink); border-color: var(--ink); color: #e9f4fa; }
+.snb-right .dl-read { flex: 0 1 auto; margin-top: 18px; }
+
+.snb-fit.is-stack .snb-index { overflow: visible; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; }
+.snb-fit.is-stack .snb-entry { height: auto; min-height: 44px; padding: 9px 10px; align-items: flex-start; gap: 10px; }
+.snb-fit.is-stack .snb-entry::before { inset: 4px 2px; }
+.snb-fit.is-stack .snb-entry-title { flex: 1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; line-height: 1.35; }
+.snb-fit.is-stack .snb-entry-dots { display: none; }
+.snb-fit.is-stack .snb-entry-no, .snb-fit.is-stack .snb-entry-tag { padding-top: 2px; }
+.snb-fit.is-stack .til-big { font-size: 23px; }
+.snb-fit.is-stack .til-nav { margin-top: 20px; }
+
+/* ---- dev notes on the desk ---- */
+.desk-notes { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.snb-postit.is-desk {
+    position: absolute;
+    width: ${NOTE}px;
+    max-width: none;
+    height: ${NOTE}px;
+    pointer-events: auto;
+    padding: 18px 14px 12px;
+    animation: desk-drop 0.6s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+.snb-postit.is-desk .snb-postit-title { font-size: 14.5px; -webkit-line-clamp: 4; }
+@keyframes desk-drop {
+    from { opacity: 0; translate: 0 -18px; scale: 1.08; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+}
+.snb-postit-type { display: flex; align-items: center; gap: 6px; }
+.snb-postit-lock { margin-left: auto; opacity: 0.75; }
+.snb-postit.is-private { cursor: not-allowed; }
+.snb-postit.is-private .snb-postit-title { opacity: 0.9; }
+
+/* a private note, tapped: a padlock stamps on and fades away */
+.np-lock {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--pc) 30%, rgba(255, 253, 246, 0.88));
+    backdrop-filter: blur(2px);
+    animation: np-lock 1.4s ease both;
+    pointer-events: none;
+}
+.np-lock-badge {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #0d2a42;
+    color: #e9f4fa;
+    box-shadow: 0 8px 16px -8px rgba(13, 42, 66, 0.6);
+    animation: np-lock-pop 0.5s cubic-bezier(0.22, 1.6, 0.36, 1) both;
+}
+.np-lock-text { font-size: 10.5px; font-weight: 700; letter-spacing: 0.2em; color: #0d2a42; }
+@keyframes np-lock { 0% { opacity: 0; } 12%, 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes np-lock-pop { from { transform: scale(0.4) rotate(-20deg); } to { transform: none; } }
+
+/* phones: the notes in a loose pile under the pages */
+.desk-pile { width: 100%; max-width: 600px; margin-top: 28px; }
+.desk-pile-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 16px; margin-top: 16px; padding: 0 4px; }
+.desk-pile-notes .snb-postit { max-width: none; height: 132px; }
+
+/* ---- a public note, opened: a big sticky note ---- */
+.np-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(13, 42, 66, 0.32);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: np-fade 0.3s ease both;
+}
+@keyframes np-fade { from { opacity: 0; } to { opacity: 1; } }
+.np-card {
+    --pc: #3a99c9;
+    position: relative;
+    width: min(600px, 100%);
+    max-height: min(78vh, 760px);
+    display: flex;
+    flex-direction: column;
+    padding: 34px 32px 22px;
+    border-radius: 3px 3px 22px 3px;
+    background: color-mix(in srgb, var(--pc) 20%, #fffdf6);
+    box-shadow: 0 40px 70px -30px rgba(13, 42, 66, 0.65), inset 0 -16px 22px -18px rgba(13, 42, 66, 0.28);
+    color: #0d2a42;
+    transform-origin: 50% 0;
+    animation: np-emerge 0.55s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+@keyframes np-emerge {
+    from { opacity: 0; transform: translateY(34px) rotate(-5deg) scale(0.7); }
+    to { opacity: 1; transform: rotate(-0.6deg); }
+}
+.np-tape { top: -11px; width: 90px; height: 22px; margin-left: -45px; }
+.np-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(13, 42, 66, 0.08);
+    color: #0d2a42;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+.np-close:hover { background: rgba(13, 42, 66, 0.16); }
+.np-meta {
+    display: flex;
+    gap: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: color-mix(in srgb, var(--pc) 70%, #0d2a42);
+}
+.np-title { margin: 10px 44px 0 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #0d2a42; }
+.np-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 16px -10px 0 0;
+    padding-right: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scrollbar-width: thin;
+}
+.np-body .dl-text p { color: #22394d; }
+.np-body .dl-inline { background: rgba(13, 42, 66, 0.08); color: #0d2a42; }
+.np-actions { flex: none; padding-top: 16px; }
+.np-card .dl-btn { --ink: #0d2a42; border-color: #0d2a42; color: #0d2a42; }
+.np-card .dl-btn:hover { background: #0d2a42; color: #fffdf6; }
+@media (max-width: 600px) {
+    .np-card { padding: 30px 20px 18px; }
+    .np-title { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .np-card, .np-overlay, .snb-postit.is-desk, .np-lock-badge { animation: none; }
+}
+
 /* ---- dark mode: night paper notebook, light ink (post-its keep their colour) ---- */
 :root.dark .snb-page,
 :root.dark .snb-main {
@@ -1078,4 +1567,17 @@ const STYLES = `
 :root.dark .dl-btn:hover { color: #0d2a42; }
 :root.dark .snb-fit.is-stack .snb-sheet { box-shadow: 0 24px 36px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.07); }
 :root.dark .snb-code { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 22px -14px rgba(0, 0, 0, 0.9); }
+:root.dark .snb-entry-dots { background: radial-gradient(circle, rgba(143, 187, 216, 0.35) 1px, transparent 1.4px) 0 0 / 7px 2px repeat-x; }
+:root.dark .snb-entry-no,
+:root.dark .til-nav { color: #8fbbd8; }
+:root.dark .til-kicker { color: #f0b46e; }
+:root.dark .til-nav { border-color: rgba(255, 255, 255, 0.12); }
+:root.dark .til-nav button { border-color: rgba(143, 187, 216, 0.35); background: rgba(143, 187, 216, 0.08); }
+:root.dark .til-nav button:hover { background: var(--ink); color: #0d2a42; }
+:root.dark .np-overlay { background: rgba(0, 0, 0, 0.55); }
+:root.dark .np-card { box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.9), inset 0 -16px 22px -18px rgba(13, 42, 66, 0.28); }
+:root.dark .snb-postit.is-desk { box-shadow: 0 14px 22px -12px rgba(0, 0, 0, 0.8), inset 0 -10px 14px -12px rgba(13, 42, 66, 0.25); }
+:root.dark .np-body .dl-text p { color: #22394d; }
+:root.dark .np-body .dl-inline { background: rgba(13, 42, 66, 0.08); color: #0d2a42; }
+:root.dark .np-card .dl-btn:hover { color: #fffdf6; }
 `;
